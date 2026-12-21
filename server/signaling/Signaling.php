@@ -184,6 +184,9 @@ final class Signaling
                     $state['requests'][$result['request']]['h264_https_offered'] = true;
                     $state['requests'][$result['request']]['h264_monitors_offered'] = ($input['h264_monitors'] ?? false) === true;
                 }
+                if ($result['ok'] && ($input['p2p'] ?? false) === true) {
+                    $state['requests'][$result['request']]['p2p_offered'] = true;
+                }
                 if ($result['ok'] && $allowRelay && ($input['relay'] ?? false) === true) {
                     $state['requests'][$result['request']]['relay_offered'] = true;
                     $state['requests'][$result['request']]['sharp_offered'] = ($input['sharp'] ?? false) === true;
@@ -222,11 +225,15 @@ final class Signaling
                     if ($allowRelay && $allowH264Https && !empty($request['h264_https_offered']) &&
                         ($input['h264_https'] ?? false) === true) {
                         $request['relay'] = [
-                            'viewer_until' => $now + 25, 'host_until' => $now + 25, 'seq' => 0, 'retry' => true,
+                            'viewer_until' => $now + 30, 'host_until' => $now + 30, 'seq' => 0, 'retry' => true,
                             'mouse' => true, 'pointer' => ['seq' => 0], 'video' => ['chunks' => [], 'seq' => 0],
                         ];
                         $request['relay']['video']['monitors'] = !empty($request['h264_monitors_offered']) &&
                             ($input['h264_monitors'] ?? false) === true;
+                        if (!empty($request['p2p_offered']) && ($input['p2p'] ?? false) === true) {
+                            $request['p2p'] = true;
+                            $request['media_until'] = $now + 30;
+                        }
                     } elseif ($allowH264 && !empty($request['h264_offered']) && ($input['h264'] ?? false) === true) {
                         $request['h264'] = true;
                         $request['media_until'] = $now + 90;
@@ -253,6 +260,7 @@ final class Signaling
                     'h264' => $request['h264'] ?? false,
                     'h264_https' => isset($request['relay']['video']),
                     'h264_monitors' => !empty($request['relay']['video']['monitors']),
+                    'p2p' => !empty($request['p2p']),
                 ];
             case 'relay':
                 return self::relay($state, $input, $id, $now);
@@ -335,7 +343,8 @@ final class Signaling
             return self::error('diagnostics');
         }
         $events = 'LoggingStarted|LoggingStopped|Connected|SignalingError|SignalingRecovered|SessionStarted|SessionReady|'
-            . 'SessionError|SessionEnded|AppClosed|MonitorSelected|SourceUnavailable|FrameStats|FrameError|FrameEnded|LocalStop|WindowsLocked';
+            . 'SessionError|SessionEnded|AppClosed|MonitorSelected|SourceUnavailable|FrameStats|FrameError|FrameEnded|LocalStop|WindowsLocked|'
+            . 'P2pConnected|P2pFallback';
         $format = '/\A[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z '
             . '(?:none|(?:viewer|host)_(?:https|direct)) (?:' . $events . ')(?: [0-9]{1,8}){3}\z/';
         foreach ($lines as $line) {
@@ -856,6 +865,8 @@ final class Signaling
                 'h264_https_offered' => $incoming && $allowH264Https && !empty($request['h264_https_offered']),
                 'h264_monitors' => !empty($request['relay']['video']['monitors']),
                 'h264_monitors_offered' => $incoming && $allowH264Https && !empty($request['h264_monitors_offered']),
+                'p2p' => !empty($request['p2p']),
+                'p2p_offered' => $incoming && !empty($request['p2p_offered']),
             ];
         }
         return [

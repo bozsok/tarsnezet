@@ -79,6 +79,12 @@ internal sealed class TarsnezetEngine : IDisposable
     private CancellationTokenSource? videoLifetime;
     private CancellationTokenSource? relayVideoStop;
     private Task relayVideoWorker = Task.CompletedTask;
+    private CancellationTokenSource? directVideoStop;
+    private Task directVideoWorker = Task.CompletedTask;
+    private BlockingCollection<byte[]>? directVideoQueue;
+    private int directStreamId;
+    private int directExpectedStreamId;
+    private bool directP2pMultiVideo;
     private CancellationTokenSource? approvalCancellation;
 
     private bool videoStarted;
@@ -235,6 +241,7 @@ internal sealed class TarsnezetEngine : IDisposable
     public bool IsHosting => sharedMonitors is not null;
     public bool IsViewing => Viewer.Active;
     public bool IsEncryptedRelay => relay is not null && Sharing;
+    public bool IsDirectP2p => media is not null && Sharing;
     public string? PreviewTransport => previewTransport;
     public Size? PreviewFrameSize => previewFrameSize;
 
@@ -453,6 +460,7 @@ internal sealed class TarsnezetEngine : IDisposable
             ["h264"] = h264Runtime is not null,
             ["h264_https"] = h264Runtime is not null,
             ["h264_monitors"] = h264Runtime is not null,
+            ["p2p"] = h264Runtime is not null,
         };
         if (target is not null && !string.IsNullOrEmpty(target.Id))
             args["peer"] = target.Id;
@@ -815,10 +823,28 @@ internal sealed class TarsnezetEngine : IDisposable
 
         if (Sharing && (ActivePeer is null || media?.Closed == true ||
             (media is not null && !connectingPicture && sharedMonitors is not null &&
-             (videoLifetime is null ? sharedMonitors.Expired : DateTime.UtcNow - lastVideoPing > TimeSpan.FromSeconds(8) ||
-              (capturedMonitor is not null &&
+             (videoLifetime is null ? sharedMonitors.Expired : DateTime.UtcNow - lastVideoPing > TimeSpan.FromSeconds(12) ||
+              (!directP2pMultiVideo && capturedMonitor is not null &&
                sharedMonitors.ApprovedBounds(capturedMonitor)?.Size != new Size(GStreamerVideo.Width, GStreamerVideo.Height))))))
-            StopMedia("A képátvitel lezárult.");
+        {
+            var orderlyPeerStop = media?.PeerStopped == true;
+            var unexpectedDirectClose = media is not null && !connectingPicture && !orderlyPeerStop;
+            var role = sharedMonitors is null ? "néző" : "megosztó";
+            var codecLabel = GStreamerVideo.CodecLabel(activeVideoCodec);
+            var peerLabel = PeerDisplayName ?? "ismeretlen";
+            var host = ServerHost ?? "ismeretlen";
+            StopMedia(orderlyPeerStop ? "A társ leállította a képernyőmegosztást." : "A képátvitel lezárult.", orderly: orderlyPeerStop);
+            if (unexpectedDirectClose && !closing)
+            {
+                SessionErrorOccurred?.Invoke(new SessionDisconnectInfo
+                {
+                    Title = "A közvetítés megszakadt",
+                    Summary = "A közvetlen P2P kapcsolat megszakadt a két számítógép között. Pár másodperc múlva újra indíthatod a megtekintést.",
+                    TechnicalDetails = BuildTechnicalDetails(role, "Közvetlen P2P (WebRTC)", codecLabel,
+                        "Közvetlen adatcsatorna", 2, new IOException("A WebRTC közvetlen csatorna lezárult vagy időtúllépés történt."), host, peerLabel),
+                });
+            }
+        }
 
         if (DateTime.UtcNow >= codeExpires)
             pairingCode = "";
@@ -845,8 +871,8 @@ internal sealed class TarsnezetEngine : IDisposable
             {
                 if (!string.IsNullOrEmpty(own.peer_id) && peers.FirstOrDefault(p => p.Id == own.peer_id) is { } targetPeer)
                     SelectActivePeer(targetPeer);
-                _ = own.relay ? ConnectRelayAsync(own.id, null, own.sharp, own.retry, own.mouse, own.fast_mouse,
-                        own.live_view, own.h264_https, own.h264_monitors)
+                _ = own.relay ? ConnectHybridAsync(own.id, null, own.sharp, own.retry, own.mouse, own.fast_mouse,
+                        own.live_view, own.h264_https, own.h264_monitors, own.p2p)
                     : ConnectMediaAsync(own.id, null, own.h264);
             }
         }
@@ -909,6 +935,7 @@ internal sealed class TarsnezetEngine : IDisposable
             ["h264"] = useVideo,
             ["h264_https"] = useVideo && incoming.h264_https_offered,
             ["h264_monitors"] = useVideo && multiVideo,
+            ["p2p"] = useVideo && multiVideo && incoming.p2p_offered,
         });
         answered = incoming.id;
         if (result.ok && decision.Accepted && incoming.kind == "pair")
@@ -917,8 +944,8 @@ internal sealed class TarsnezetEngine : IDisposable
         NotifyState();
 
         if (result.ok && approved is not null)
-            _ = result.relay ? ConnectRelayAsync(incoming.id, approved, result.sharp, result.retry, result.mouse,
-                    result.fast_mouse, result.live_view, result.h264_https, result.h264_monitors)
+            _ = result.relay ? ConnectHybridAsync(incoming.id, approved, result.sharp, result.retry, result.mouse,
+                    result.fast_mouse, result.live_view, result.h264_https, result.h264_monitors, result.p2p)
                 : ConnectMediaAsync(incoming.id, approved, result.h264);
     }
 
@@ -1086,6 +1113,403 @@ internal sealed class TarsnezetEngine : IDisposable
         if (parts.Length <= 3 || parts[0] != "ALLOWED" || !parts.Skip(2).Contains(number) || parts[2] == number)
             return opening;
         return $"ALLOWED {parts[1]} {number} {string.Join(" ", parts.Skip(2).Where(item => item != number))}";
+    }
+
+    private async Task ConnectHybridAsync(string request, Screen[]? approved, bool allowSharp,
+        bool allowRetry, bool offerMouse, bool fastMouse, bool liveView, bool useVideo, bool multiVideo, bool tryP2p)
+    {
+        if (tryP2p && useVideo && multiVideo)
+        {
+            if (await TryConnectDirectP2pAsync(request, approved))
+                return;
+            if (closing || client is null || Sharing)
+                return;
+            statusText = "Közvetlen kapcsolat nem érhető el · váltás HTTPS-közvetítésre…";
+            NotifyState();
+        }
+        await ConnectRelayAsync(request, approved, allowSharp, allowRetry, offerMouse, fastMouse, liveView, useVideo, multiVideo);
+    }
+
+    private async Task<bool> TryConnectDirectP2pAsync(string request, Screen[]? approved)
+    {
+        var server = client;
+        if (server is null || Sharing || closing)
+            return false;
+        DirectShareChannel? link = null;
+        var sw = Stopwatch.StartNew();
+        var p2pStage = 1; // 1: STUN/SDP, 2: ICE összekapcsolódás, 3: videó indítása
+        try
+        {
+            PrepareVideo();
+            link = new DirectShareChannel(
+                approved is null ? null : command => HandleDirectMultiVideoCommandAsync(link!, command),
+                video: false,
+                receive: null,
+                local: server.LocalEndpoint,
+                dataVideo: true,
+                receiveDataVideo: approved is null ? OnDirectVideoFrame : null);
+            media = link;
+            directP2pMultiVideo = true;
+            connectingPicture = true;
+            if (approved is not null)
+                sharedMonitors = new LocalScreenShare(approved);
+
+            if (approved is null)
+            {
+                statusText = "Külső hálózati cím felderítése (STUN)…";
+                NotifyState();
+                var offerSdp = await link.CreateOfferAsync();
+                await PublishMediaDescriptionAsync(server, "media_offer", request, offerSdp);
+                statusText = "Várakozás a társ hálózati adataira (P2P)…";
+                NotifyState();
+                link.SetAnswer(await WaitForDescriptionAsync(server, link, request, answer: true, timeoutSeconds: 14));
+            }
+            else
+            {
+                statusText = "Várakozás a társ hálózati adataira (P2P)…";
+                NotifyState();
+                var offer = await WaitForDescriptionAsync(server, link, request, answer: false, timeoutSeconds: 14);
+                statusText = "Külső hálózati cím felderítése (STUN)…";
+                NotifyState();
+                var answerSdp = await link.CreateAnswerAsync(offer);
+                await PublishMediaDescriptionAsync(server, "media_answer", request, answerSdp);
+            }
+
+            p2pStage = 2;
+            statusText = "Közvetlen P2P összekapcsolódás…";
+            NotifyState();
+            await link.WaitReadyAsync(TimeSpan.FromSeconds(6));
+            if (media != link || closing)
+                return true;
+
+            _ = ReleaseUnusedRelayAsync(server, request);
+            diagnostics.StartSession(approved is null, relay: false);
+            diagnostics.Write(DiagnosticEvent.P2pConnected, 0, 0, (int)Math.Min(int.MaxValue, sw.ElapsedMilliseconds));
+            lastVideoPing = DateTime.UtcNow;
+            connectingPicture = false;
+            p2pStage = 3;
+
+            if (approved is null)
+            {
+                statusText = "Közvetlen kapcsolat létrejött · videó indítása…";
+                NotifyState();
+                var opening = await link.SendAsync("OPEN");
+                if (media != link || closing)
+                    return true;
+                opening = PreferStartingMonitor(opening);
+                StartPicture(opening, 1000, "Közvetlen",
+                    allowSharp: false, offerMouse: true, fastMouse: false, liveView: false,
+                    videoStream: true, useVideoHeartbeat: true,
+                    switchMonitor: (session, monitor) => SelectDirectMonitorAsync(link, session, monitor));
+                var parts = opening.Split(' ');
+                if (!await SelectDirectMonitorAsync(link, parts[1], parts[2]))
+                    throw new IOException("A megosztó nem indította el a közvetlen videót.");
+                if (media != link || closing)
+                    return true;
+                Viewer.SetMonitorSwitching(false);
+                statusText = $"{GStreamerVideo.CodecLabel(activeVideoCodec)}-videó · Közvetlen";
+            }
+            else
+            {
+                mouseWatchdog.Change(150, 150);
+                statusText = "A jóváhagyott monitorok megosztása aktív · Közvetlen";
+            }
+            diagnostics.Write(DiagnosticEvent.SessionReady);
+            NotifyState();
+            return true;
+        }
+        catch (Exception error) when (IsConnectionError(error) || error is TimeoutException or ApplicationException or
+            System.Net.Sockets.SocketException or DllNotFoundException or EntryPointNotFoundException)
+        {
+            diagnostics.Write(DiagnosticEvent.P2pFallback, p2pStage, DiagnosticLog.ErrorCode(error),
+                (int)Math.Min(int.MaxValue, sw.ElapsedMilliseconds));
+            if (media == link)
+            {
+                media = null;
+                sharedMonitors = null;
+                connectingPicture = false;
+                directP2pMultiVideo = false;
+                previewTransport = null;
+                previewFrameSize = null;
+                StopVideo();
+                Viewer.Reset();
+            }
+            link?.Dispose();
+            return false;
+        }
+    }
+
+    private static async Task ReleaseUnusedRelayAsync(InternetSignaling server, string request)
+    {
+        try
+        {
+            await server.SendAsync("relay", new Dictionary<string, object>
+            {
+                ["request"] = request,
+                ["phase"] = "end",
+                ["user_stopped"] = false,
+            }).ConfigureAwait(false);
+        }
+        catch (Exception error) when (error is IOException or ObjectDisposedException)
+        {
+        }
+    }
+
+    private void OnDirectVideoFrame(int streamId, byte[] frame)
+    {
+        var expected = Volatile.Read(ref directExpectedStreamId);
+        if (expected < 0 || (expected > 0 && streamId != expected))
+            return;
+        var queue = directVideoQueue;
+        if (queue is null || queue.IsAddingCompleted)
+            return;
+        try { queue.TryAdd(frame); }
+        catch (ObjectDisposedException) { }
+        catch (InvalidOperationException) { }
+    }
+
+    private async Task<string> HandleDirectMultiVideoCommandAsync(DirectShareChannel link, string command)
+    {
+        var share = sharedMonitors;
+        if (closing || media != link || share is null)
+            return "ENDED";
+        if (command == "OPEN")
+            return share.StartResponse;
+        var parts = command.Split(' ');
+        if (parts.Length == 2 && parts[0] == "END" && parts[1] == share.Id)
+        {
+            dispatch(() =>
+            {
+                if (media == link)
+                    StopMedia("A társ leállította a megtekintést.", orderly: true);
+            });
+            return "ENDED";
+        }
+        if (parts.Length == 2 && parts[0] == "VIDEO_PING" && parts[1] == share.Id)
+        {
+            lastVideoPing = DateTime.UtcNow;
+            return "VIDEO_OK " + RenewVideoMouseLease();
+        }
+        if (videoStarted && parts.Length >= 3 && parts[0] == "MOUSE" && parts[1] == share.Id)
+        {
+            var effectiveCommand = command;
+            if (parts.Length >= 7)
+            {
+                var now = Stopwatch.GetTimestamp();
+                if (parts.Length != 8 || !(MatchesVideoMouseLease(videoMouseLease, parts[7], now) ||
+                    MatchesVideoMouseLease(previousVideoMouseLease, parts[7], now)))
+                    return "MOUSE STALE";
+                effectiveCommand = string.Join(" ", parts, 0, 7);
+            }
+            var tcs = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+            dispatch(() => tcs.TrySetResult(CapturePicture(effectiveCommand, offerMouse: true)));
+            return await tcs.Task.ConfigureAwait(false);
+        }
+        if (parts.Length != 3 || parts[0] != "VIDEO" || parts[1] != share.Id)
+            return "ENDED";
+
+        var requestedH265 = false;
+        var quality = VideoQuality.Normal;
+        string monitor;
+        if (int.TryParse(parts[2], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var num) &&
+            num > H265MonitorOffset)
+        {
+            var qualityCode = num / QualityMonitorStride;
+            if (qualityCode is 1 or 2)
+                quality = (VideoQuality)qualityCode;
+            var rem = num % QualityMonitorStride;
+            if (rem > H265MonitorOffset)
+            {
+                requestedH265 = true;
+                monitor = (rem - H265MonitorOffset).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+            else
+            {
+                monitor = rem.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+        }
+        else
+        {
+            monitor = parts[2];
+        }
+
+        var codec = requestedH265 && GStreamerVideo.SupportsH265Encoder() ? VideoCodec.H265 : VideoCodec.H264;
+        var bounds = share.ApprovedBounds(monitor);
+        if (bounds is null || !GStreamerVideo.SupportsSize(bounds.Value.Size))
+            return "VIDEO_UNAVAILABLE";
+        var handle = GStreamerVideo.MonitorHandle(bounds.Value);
+        videoStarted = false;
+        capturedMonitor = null;
+        remoteMouse.Release();
+        await StopDirectStreamAsync();
+        if (media != link || videoLifetime is null)
+            return "ENDED";
+
+        var sid = Interlocked.Increment(ref directStreamId);
+        var size = bounds.Value.Size;
+        capturedMonitor = monitor;
+        activeVideoCodec = codec;
+        lastKnownCodec = GStreamerVideo.CodecLabel(codec);
+        SavePeerCache();
+        videoStarted = true;
+        lastVideoPing = DateTime.UtcNow;
+        dispatch(NotifyState);
+
+        var source = CancellationTokenSource.CreateLinkedTokenSource(videoLifetime.Token);
+        directVideoStop = source;
+        directVideoWorker = RunDirectStreamAsync(link, source, token =>
+            Task.Run(() => GStreamerVideo.Send(handle, size,
+                frame => link.SendDataVideoFrame(sid, frame, HttpsH264Video.IsKeyFrame(frame, codec)),
+                token, codec, quality), token));
+
+        var codecToken = codec == VideoCodec.H265 ? "H265" : "H264";
+        return FormattableString.Invariant($"VIDEO_OK {size.Width} {size.Height} {sid} {codecToken}");
+    }
+
+    private async Task<bool> SelectDirectMonitorAsync(DirectShareChannel link, string session, string monitor)
+    {
+        BlockingCollection<byte[]>? queue = null;
+        var queueOwnedByWorker = false;
+        try
+        {
+            await StopDirectStreamAsync();
+            if (media != link || videoLifetime is null)
+                return false;
+
+            queue = new BlockingCollection<byte[]>(16);
+            directVideoQueue = queue;
+            Volatile.Write(ref directExpectedStreamId, 0);
+
+            string response;
+            if (int.TryParse(monitor, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var num) &&
+                num > 0 && num < H265MonitorOffset)
+            {
+                var wantH265 = GStreamerVideo.SupportsH265Decoder();
+                var qualityOffset = (int)videoQuality * QualityMonitorStride;
+                var encodedMonitor = (qualityOffset + (wantH265 ? H265MonitorOffset : 0) + num)
+                    .ToString(System.Globalization.CultureInfo.InvariantCulture);
+                response = await link.SendAsync($"VIDEO {session} {encodedMonitor}");
+            }
+            else
+            {
+                response = await link.SendAsync($"VIDEO {session} {monitor}");
+            }
+            if (media != link || videoLifetime is null || response == "VIDEO_UNAVAILABLE")
+                return false;
+
+            var parts = response.Split(' ');
+            if ((parts.Length != 4 && parts.Length != 5) || parts[0] != "VIDEO_OK" ||
+                !int.TryParse(parts[1], out var width) || !int.TryParse(parts[2], out var height) ||
+                !int.TryParse(parts[3], out var sid) || sid < 0)
+                throw new IOException("A megosztó nem küldött érvényes monitoradatot.");
+
+            var codec = parts.Length == 5 && string.Equals(parts[4], "H265", StringComparison.Ordinal)
+                ? VideoCodec.H265
+                : VideoCodec.H264;
+            var size = new Size(width, height);
+            if (!GStreamerVideo.SupportsSize(size))
+                throw new IOException("A megosztott monitor felbontása nem használható.");
+
+            activeVideoCodec = codec;
+            videoStarted = true;
+            lastKnownCodec = GStreamerVideo.CodecLabel(codec);
+            SavePeerCache();
+
+            Volatile.Write(ref directExpectedStreamId, sid);
+            var activeQueue = queue;
+            queueOwnedByWorker = true;
+            var source = CancellationTokenSource.CreateLinkedTokenSource(videoLifetime.Token);
+            directVideoStop = source;
+            directVideoWorker = RunDirectStreamAsync(link, source, token =>
+                Task.Run(() =>
+                {
+                    try { GStreamerVideo.Receive(activeQueue, size, pixels => PostVideoFrame(link, pixels, size), token, codec); }
+                    finally { activeQueue.Dispose(); }
+                }, token));
+
+            previewTransport = size == GStreamerVideo.FullHd ? "Full HD · Közvetlen"
+                : $"{size.Width} × {size.Height} · Közvetlen";
+            NotifyState();
+            return true;
+        }
+        catch (Exception error) when (IsConnectionError(error) || error is TimeoutException)
+        {
+            if (media == link && !closing)
+            {
+                var role = sharedMonitors is null ? "néző" : "megosztó";
+                var codecLabel = GStreamerVideo.CodecLabel(activeVideoCodec);
+                var host = ServerHost ?? "ismeretlen";
+                var peerLabel = PeerDisplayName ?? "ismeretlen";
+                var code = DiagnosticLog.ErrorCode(error);
+                StopMedia($"Közvetlen videó indítása · {error.Message}");
+                SessionErrorOccurred?.Invoke(new SessionDisconnectInfo
+                {
+                    Title = "A közvetítés megszakadt",
+                    Summary = $"A közvetlen P2P videófolyam indítása nem sikerült: {error.Message}",
+                    TechnicalDetails = BuildTechnicalDetails(role, "Közvetlen P2P (WebRTC)", codecLabel,
+                        "Videó indítása", code, error, host, peerLabel),
+                });
+            }
+            return false;
+        }
+        finally
+        {
+            if (!queueOwnedByWorker && queue is not null)
+            {
+                Volatile.Write(ref directExpectedStreamId, -1);
+                if (ReferenceEquals(directVideoQueue, queue))
+                    directVideoQueue = null;
+                queue.Dispose();
+            }
+        }
+    }
+
+    private async Task RunDirectStreamAsync(DirectShareChannel link, CancellationTokenSource source,
+        Func<CancellationToken, Task> stream)
+    {
+        try { await stream(source.Token); }
+        catch (OperationCanceledException) when (source.IsCancellationRequested) { }
+        catch (Exception error) when (IsVideoStartupError(error) || error is CryptographicException or OperationCanceledException)
+        {
+            if (CurrentVideo(link) && directVideoStop == source)
+                dispatch(() =>
+                {
+                    if (!CurrentVideo(link))
+                        return;
+                    var role = sharedMonitors is null ? "néző" : "megosztó";
+                    var codecLabel = GStreamerVideo.CodecLabel(activeVideoCodec);
+                    var host = ServerHost ?? "ismeretlen";
+                    var peerLabel = PeerDisplayName ?? "ismeretlen";
+                    var code = DiagnosticLog.ErrorCode(error);
+                    StopMedia($"Közvetlen videó megszakadt · {error.Message}");
+                    if (!closing)
+                        SessionErrorOccurred?.Invoke(new SessionDisconnectInfo
+                        {
+                            Title = "A közvetítés megszakadt",
+                            Summary = $"A közvetlen P2P videófolyam váratlanul megszakadt: {error.Message}",
+                            TechnicalDetails = BuildTechnicalDetails(role, "Közvetlen P2P (WebRTC)", codecLabel,
+                                "Videó képátvitel", code, error, host, peerLabel),
+                        });
+                });
+        }
+    }
+
+    private async Task StopDirectStreamAsync()
+    {
+        Volatile.Write(ref directExpectedStreamId, -1);
+        var queue = directVideoQueue;
+        directVideoQueue = null;
+        try { queue?.CompleteAdding(); }
+        catch (ObjectDisposedException) { }
+        var source = directVideoStop;
+        if (source is null)
+            return;
+        var worker = directVideoWorker;
+        directVideoStop = null;
+        directVideoWorker = Task.CompletedTask;
+        source.Cancel();
+        try { await worker; }
+        finally { source.Dispose(); }
     }
 
     private async Task ConnectRelayAsync(string request, Screen[]? approved, bool allowSharp,
@@ -1365,9 +1789,9 @@ internal sealed class TarsnezetEngine : IDisposable
             throw new SignalingFailure(action, result.error == "action" ? "a szerverfrissítés hiányzik" : "a szerver elutasította a képátvitelt");
     }
 
-    private static async Task<string> WaitForDescriptionAsync(InternetSignaling server, DirectShareChannel link, string request, bool answer)
+    private static async Task<string> WaitForDescriptionAsync(InternetSignaling server, DirectShareChannel link, string request, bool answer, int timeoutSeconds = 35)
     {
-        var deadline = DateTime.UtcNow.AddSeconds(35);
+        var deadline = DateTime.UtcNow.AddSeconds(timeoutSeconds);
         while (!link.Closed && DateTime.UtcNow < deadline)
         {
             var result = await server.SendAsync("media_poll", new Dictionary<string, object> { ["request"] = request });
@@ -1796,6 +2220,8 @@ internal sealed class TarsnezetEngine : IDisposable
     private void StopVideo()
     {
         _ = StopRelayStreamAsync();
+        _ = StopDirectStreamAsync();
+        directP2pMultiVideo = false;
         var video = videoLifetime;
         videoLifetime = null;
         videoStarted = false;
@@ -1847,6 +2273,8 @@ internal sealed class TarsnezetEngine : IDisposable
     {
         if (relay is not null)
             relay.UserStopped = true;
+        if (media is not null)
+            media.SendBye();
     }
 
     private void StopMedia(string message, bool orderly = false)

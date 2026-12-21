@@ -256,7 +256,13 @@ public partial class HomeView : UserControl
         ServerAddressText.Visibility = !string.IsNullOrEmpty(engine.ServerHost) ? Visibility.Visible : Visibility.Collapsed;
 
         EncryptionRow.Visibility = engine.IsConnected ? Visibility.Visible : Visibility.Collapsed;
-        EncryptionValueText.Text = engine.IsEncryptedRelay ? "AES-GCM (HTTPS)" : engine.IsHttps ? "HTTPS (TLS)" : "Helyi HTTP";
+        EncryptionValueText.Text = engine.IsDirectP2p
+            ? "DTLS (Közvetlen P2P)"
+            : engine.IsEncryptedRelay
+                ? "AES-GCM (HTTPS)"
+                : engine.IsHttps
+                    ? "HTTPS (TLS)"
+                    : "Helyi HTTP";
 
         if (engine.Diagnostics.Enabled)
         {

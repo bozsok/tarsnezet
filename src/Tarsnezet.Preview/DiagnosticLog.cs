@@ -14,6 +14,7 @@ internal enum DiagnosticEvent
     LoggingStarted, LoggingStopped, Connected, SignalingError, SignalingRecovered,
     SessionStarted, SessionReady, SessionError, SessionEnded, AppClosed,
     MonitorSelected, SourceUnavailable, FrameStats, FrameError, FrameEnded, LocalStop, WindowsLocked,
+    P2pConnected, P2pFallback,
 }
 
 internal sealed class DiagnosticLog

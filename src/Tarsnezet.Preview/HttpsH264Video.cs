@@ -19,6 +19,8 @@ internal static class HttpsH264Video
     private const int MaxFrameBytes = 16 * 1024 * 1024;
     private const int DroppedFrame = int.MinValue;
 
+    public static bool IsKeyFrame(byte[] frame, VideoCodec codec) => FrameQueue.IsKeyFrame(frame, codec);
+
     public static async Task SendAsync(HttpsShareChannel channel, IntPtr monitor, Size size, CancellationToken stop,
         VideoCodec codec = VideoCodec.H264, VideoQuality quality = VideoQuality.Normal)
     {

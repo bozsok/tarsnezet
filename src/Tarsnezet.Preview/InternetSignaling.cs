@@ -181,6 +181,7 @@ internal sealed class SignalResponse
     public bool h264 { get; set; }
     public bool h264_https { get; set; }
     public bool h264_monitors { get; set; }
+    public bool p2p { get; set; }
     public string? live_command { get; set; }
     public int generation { get; set; }
     public bool mouse_expired { get; set; }
@@ -233,4 +234,6 @@ internal sealed class SignalRequest
     public bool h264_https_offered { get; set; }
     public bool h264_monitors { get; set; }
     public bool h264_monitors_offered { get; set; }
+    public bool p2p { get; set; }
+    public bool p2p_offered { get; set; }
 }

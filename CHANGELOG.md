@@ -2,6 +2,12 @@
 
 A bejegyzések a legújabb verzióval kezdődnek.
 
+## v0.2.11 – Elsődleges közvetlen WebRTC P2P kapcsolat automatikus HTTPS-visszalépéssel
+
+- **Elsődleges közvetlen P2P kapcsolat (WebRTC + STUN):** Két frissített kliens jóváhagyás után nyilvános STUN szerverek segítségével megkísérli a közvetlen, DTLS-titkosított P2P összekapcsolódást (`tarsnezet-video-v1` bináris adatcsatornán, H.265/H.264, több monitor, minőségprofil és gyors egér támogatással). Siker esetén **0 videókérés** terheli a webtárhelyet, a felületen pedig `Full HD · Közvetlen` és `DTLS (Közvetlen P2P)` jelenik meg.
+- **Automatikus, újrajóváhagyás nélküli visszalépés:** Ha valamelyik router vagy mobilnet blokkolja a P2P kapcsolatot, a kliens 6 másodperc után automatikusan átvált a `v0.2.10`-ben átalakított, lock-mentes PHP-közvetítésre (`Full HD · HTTPS`). Sikeres P2P esetén a szerveren maradt tartalék `relay` munkamenet azonnal lezárul.
+- **Élő kapcsolatfelvételi visszajelzés és P2P-naplózás:** A Főoldal állapotsora lépésről lépésre jelzi a folyamatot (`Külső hálózati cím felderítése (STUN)…` → `Várakozás a társ hálózati adataira (P2P)…` → `Közvetlen P2P összekapcsolódás…`), a helyi és szervernapló pedig `P2pConnected` és `P2pFallback` bejegyzésekkel rögzíti a kapcsolatfelvétel idejét és esetleges elakadási pontját. *(A szerverre a frissített `Signaling.php` fájlt is fel kell tölteni.)*
+
 ## v0.2.10 – Lock-mentes videótárolás, kíméletes PHP-közvetítés és megszakadási hibaablak
 
 - **Átalakított, lock-mentes PHP videótárolás:** A `video_push` és `video_fetch` kérések kikerültek a zárolt `tarsnezet_signaling` JSON-sorból egy külön, automatikusan létrejövő `tarsnezet_video_chunks` MySQL-táblába, a munkamenet-időkorlát egységesen 30 másodpercre emelkedett, és a rendszeres `poll` is életben tartja az aktív kapcsolatot. *(A szerverre az `index.php` és a `Signaling.php` fájlt is fel kell tölteni.)*

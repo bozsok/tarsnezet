@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Text;
@@ -13,30 +14,50 @@ namespace Tarsnezet.Preview;
 internal sealed class DirectShareChannel : IDisposable
 {
     private const string ChannelLabel = "tarsnezet-picture-v1";
+    private const string VideoChannelLabel = "tarsnezet-video-v1";
     private const int ChunkLength = 48 * 1024;
+    private const int VideoHeaderBytes = 12;
+    private const int MaxVideoFrameBytes = 16 * 1024 * 1024;
     private const int MaxResponseLength = 256 * 1024;
     private const int MaxCommandLength = 160;
     private readonly RTCPeerConnection connection;
     private readonly TaskCompletionSource<RTCDataChannel> ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource<RTCDataChannel> videoReady = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly ConcurrentDictionary<int, Response> replies = new();
     private readonly Func<string, Task<string>>? handle;
+    private readonly Action<int, byte[]>? onDataVideoFrame;
+    private readonly bool useDataVideo;
+    private readonly object videoSendLock = new();
+    private int videoAssembleStreamId = -1;
+    private byte[]? videoAssembleBuffer;
+    private int videoAssembleWritten;
     private int sequence;
     private int ended;
+    private volatile bool peerStopped;
 
     public DirectShareChannel(Func<string, Task<string>>? handle = null)
         : this(handle, false, null, false)
     {
     }
 
-    public DirectShareChannel(Func<string, Task<string>>? handle, bool video, Action<byte[]>? receive, bool local)
+    public DirectShareChannel(Func<string, Task<string>>? handle, bool video, Action<byte[]>? receive, bool local,
+        bool dataVideo = false, Action<int, byte[]>? receiveDataVideo = null)
     {
         this.handle = handle;
+        useDataVideo = dataVideo;
+        onDataVideoFrame = receiveDataVideo;
         connection = new RTCPeerConnection(new RTCConfiguration
         {
             X_BindAddress = local ? IPAddress.Loopback : null,
             X_ICEIncludeAllInterfaceAddresses = !local,
+            iceServers = local ? null : new List<RTCIceServer>
+            {
+                new() { urls = "stun:stun.l.google.com:19302" },
+                new() { urls = "stun:stun1.l.google.com:19302" },
+                new() { urls = "stun:stun.cloudflare.com:3478" },
+            },
         });
-        if (video)
+        if (video && !dataVideo)
         {
             var format = new VideoFormat(VideoCodecsEnum.H264, 102, 90000,
                 "packetization-mode=1;profile-level-id=42e028;level-asymmetry-allowed=1");
@@ -53,6 +74,8 @@ internal sealed class DirectShareChannel : IDisposable
         {
             if (this.handle is not null && channel.label == ChannelLabel)
                 Attach(channel);
+            else if (useDataVideo && channel.label == VideoChannelLabel)
+                AttachVideo(channel);
             else
                 channel.close();
         };
@@ -64,18 +87,65 @@ internal sealed class DirectShareChannel : IDisposable
     }
 
     public bool Closed => Volatile.Read(ref ended) != 0;
+    public bool PeerStopped => peerStopped;
+
+    public void SendBye()
+    {
+        if (Closed || ready.Task.Status != TaskStatus.RanToCompletion)
+            return;
+        try
+        {
+            var channel = ready.Task.Result;
+            if (channel.readyState == RTCDataChannelState.open)
+                channel.send("B 0 BYE");
+        }
+        catch
+        {
+        }
+    }
 
     public void SendVideo(byte[] frame)
     {
         if (!Closed)
             connection.SendVideo(90000 / GStreamerVideo.FrameRate, frame);
     }
+
+    public void SendDataVideoFrame(int streamId, byte[] frame, bool keyFrame)
+    {
+        if (Closed || !useDataVideo || videoReady.Task.Status != TaskStatus.RanToCompletion)
+            return;
+        if (frame.Length == 0 || frame.Length > MaxVideoFrameBytes)
+            return;
+        var channel = videoReady.Task.Result;
+        if (channel.readyState != RTCDataChannelState.open)
+            return;
+        if (!keyFrame && channel.bufferedAmount > 512 * 1024)
+            return;
+        lock (videoSendLock)
+        {
+            var offset = 0;
+            while (!Closed && offset < frame.Length && channel.readyState == RTCDataChannelState.open)
+            {
+                var count = Math.Min(ChunkLength, frame.Length - offset);
+                var packet = new byte[VideoHeaderBytes + count];
+                Buffer.BlockCopy(BitConverter.GetBytes(streamId), 0, packet, 0, 4);
+                Buffer.BlockCopy(BitConverter.GetBytes(frame.Length), 0, packet, 4, 4);
+                Buffer.BlockCopy(BitConverter.GetBytes(offset), 0, packet, 8, 4);
+                Buffer.BlockCopy(frame, offset, packet, VideoHeaderBytes, count);
+                channel.send(packet);
+                offset += count;
+            }
+        }
+    }
+
     public string DiagnosticState =>
         $"ICE={connection.iceConnectionState}; WebRTC={connection.connectionState}; Adatcsatorna={(ready.Task.Status == TaskStatus.RanToCompletion ? "nyitva" : "nem nyílt meg")}";
 
     public async Task<string> CreateOfferAsync()
     {
         Attach(await connection.createDataChannel(ChannelLabel).ConfigureAwait(false));
+        if (useDataVideo)
+            AttachVideo(await connection.createDataChannel(VideoChannelLabel).ConfigureAwait(false));
         var offer = await Task.Run(() => connection.createOffer(new RTCOfferOptions
         {
             X_WaitForIceGatheringToComplete = true,
@@ -104,13 +174,16 @@ internal sealed class DirectShareChannel : IDisposable
             throw new DirectShareFailure($"Érvénytelen WebRTC-adat ({type}, {result}).");
     }
 
-    public async Task WaitReadyAsync()
+    public Task WaitReadyAsync() => WaitReadyAsync(TimeSpan.FromSeconds(20));
+
+    public async Task WaitReadyAsync(TimeSpan timeout)
     {
-        if (await Task.WhenAny(ready.Task, Task.Delay(TimeSpan.FromSeconds(20))).ConfigureAwait(false) != ready.Task)
+        var required = useDataVideo ? Task.WhenAll(ready.Task, videoReady.Task) : (Task)ready.Task;
+        if (await Task.WhenAny(required, Task.Delay(timeout)).ConfigureAwait(false) != required)
             throw new DirectShareFailure("A közvetlen adatcsatorna nem nyílt meg időben.");
         try
         {
-            await ready.Task.ConfigureAwait(false);
+            await required.ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -157,6 +230,12 @@ internal sealed class DirectShareChannel : IDisposable
         var parts = message.Split(new[] { ' ' }, 3);
         if (parts.Length != 3 || !int.TryParse(parts[1], out var number))
             return;
+        if (parts[0] == "B")
+        {
+            peerStopped = true;
+            Fail();
+            return;
+        }
         if (parts[0] is "R" or "P" && replies.TryGetValue(number, out var reply))
         {
             reply.Add(parts[2], parts[0] == "R");
@@ -185,11 +264,53 @@ internal sealed class DirectShareChannel : IDisposable
         }
     }
 
+    private void AttachVideo(RTCDataChannel channel)
+    {
+        channel.onmessage += (_, _, bytes) =>
+        {
+            if (Closed || onDataVideoFrame is null || bytes.Length <= VideoHeaderBytes)
+                return;
+            var streamId = BitConverter.ToInt32(bytes, 0);
+            var totalLength = BitConverter.ToInt32(bytes, 4);
+            var offset = BitConverter.ToInt32(bytes, 8);
+            var payloadLength = bytes.Length - VideoHeaderBytes;
+            if (totalLength <= 0 || totalLength > MaxVideoFrameBytes || offset < 0 || offset + payloadLength > totalLength)
+                return;
+            if (offset == 0)
+            {
+                videoAssembleStreamId = streamId;
+                videoAssembleBuffer = new byte[totalLength];
+                videoAssembleWritten = 0;
+            }
+            if (videoAssembleBuffer is null || videoAssembleStreamId != streamId ||
+                videoAssembleBuffer.Length != totalLength || offset != videoAssembleWritten)
+            {
+                videoAssembleBuffer = null;
+                videoAssembleWritten = 0;
+                return;
+            }
+            Buffer.BlockCopy(bytes, VideoHeaderBytes, videoAssembleBuffer, offset, payloadLength);
+            videoAssembleWritten += payloadLength;
+            if (videoAssembleWritten == totalLength)
+            {
+                var completed = videoAssembleBuffer;
+                videoAssembleBuffer = null;
+                videoAssembleWritten = 0;
+                onDataVideoFrame(streamId, completed);
+            }
+        };
+        channel.onopen += () => videoReady.TrySetResult(channel);
+        channel.onclose += Fail;
+        if (channel.readyState == RTCDataChannelState.open)
+            videoReady.TrySetResult(channel);
+    }
+
     private void Fail()
     {
         if (Interlocked.Exchange(ref ended, 1) == 0)
         {
             ready.TrySetCanceled();
+            videoReady.TrySetCanceled();
             foreach (var reply in replies.Values)
                 reply.Completion.TrySetException(new IOException("A képátvitel megszakadt."));
         }
