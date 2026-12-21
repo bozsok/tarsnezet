@@ -75,7 +75,7 @@ internal static class GStreamerVideo
                 "! d3d11convert ! video/x-raw(memory:D3D11Memory),format=NV12 " +
                 $"! mfh265enc bitrate={bitrate} low-latency=true gop-size=30 " +
                 "! h265parse config-interval=-1 " +
-                "! video/x-h265,stream-format=byte-stream,alignment=au ! appsink name=probeSink sync=false max-buffers=3 drop=true",
+                "! video/x-h265,stream-format=byte-stream,alignment=au ! appsink name=probeSink sync=false max-buffers=3",
                 hasSource: false);
         }
         return new GStreamerPipeline(
@@ -84,24 +84,28 @@ internal static class GStreamerVideo
             "! d3d11convert ! video/x-raw(memory:D3D11Memory),format=NV12 " +
             $"! mfh264enc bitrate={bitrate} low-latency=true gop-size=30 " +
             "! video/x-h264,profile=constrained-baseline ! h264parse config-interval=-1 " +
-            "! video/x-h264,stream-format=byte-stream,alignment=au ! appsink name=probeSink sync=false max-buffers=3 drop=true",
+            "! video/x-h264,stream-format=byte-stream,alignment=au ! appsink name=probeSink sync=false max-buffers=3",
             hasSource: false);
     }
 
-    public static GStreamerPipeline OpenDecoder() => OpenDecoder(FullHd, VideoCodec.H264);
+    public static GStreamerPipeline OpenDecoder() => OpenDecoder(FullHd, VideoCodec.H264, probe: true);
 
-    private static GStreamerPipeline OpenDecoder(Size size, VideoCodec codec)
+    private const int DecoderInputBuffers = 12;
+
+    private static GStreamerPipeline OpenDecoder(Size size, VideoCodec codec, bool probe = false)
     {
+        var source = $"appsrc name=probeSource is-live=true format=time do-timestamp=true max-buffers={DecoderInputBuffers} " +
+            (probe ? "leaky-type=downstream " : "");
         if (codec == VideoCodec.H265)
         {
             return new GStreamerPipeline(
-                "appsrc name=probeSource is-live=true format=time do-timestamp=true max-buffers=12 leaky-type=downstream " +
+                source +
                 "caps=video/x-h265,stream-format=byte-stream,alignment=au ! h265parse ! d3d11h265dec " +
                 $"! d3d11convert ! d3d11download ! video/x-raw,format=BGRA,width={size.Width},height={size.Height} " +
                 "! appsink name=probeSink sync=false max-buffers=2 drop=true", hasSource: true);
         }
         return new GStreamerPipeline(
-            "appsrc name=probeSource is-live=true format=time do-timestamp=true max-buffers=12 leaky-type=downstream " +
+            source +
             "caps=video/x-h264,stream-format=byte-stream,alignment=au ! h264parse ! d3d11h264dec " +
             $"! d3d11convert ! d3d11download ! video/x-raw,format=BGRA,width={size.Width},height={size.Height} " +
             "! appsink name=probeSink sync=false max-buffers=2 drop=true", hasSource: true);
@@ -147,7 +151,7 @@ internal static class GStreamerVideo
         var receivedAnyFrame = false;
         while (!cancellation.IsCancellationRequested)
         {
-            if (encoded.TryTake(out var frame, 20))
+            if (decoder.PendingInputBuffers < DecoderInputBuffers && encoded.TryTake(out var frame, 20))
                 decoder.Push(frame);
             if (decoder.Read(ref pixels, 5) == bytes)
             {

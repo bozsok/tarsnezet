@@ -81,7 +81,9 @@ internal sealed class TarsnezetEngine : IDisposable
     private Task relayVideoWorker = Task.CompletedTask;
     private CancellationTokenSource? directVideoStop;
     private Task directVideoWorker = Task.CompletedTask;
+    private readonly object directVideoQueueLock = new();
     private BlockingCollection<byte[]>? directVideoQueue;
+    private bool directReceiveNeedsKeyFrame;
     private int directStreamId;
     private int directExpectedStreamId;
     private int directMinExpectedStreamId = 1;
@@ -1314,24 +1316,19 @@ internal sealed class TarsnezetEngine : IDisposable
 
     private void OnDirectVideoFrame(int streamId, byte[] frame)
     {
-        var expected = Volatile.Read(ref directExpectedStreamId);
-        if (expected < 0)
-            return;
-        if (expected == 0)
+        lock (directVideoQueueLock)
         {
-            if (streamId < Volatile.Read(ref directMinExpectedStreamId))
+            var expected = Volatile.Read(ref directExpectedStreamId);
+            var queue = directVideoQueue;
+            if (queue is null || expected < 0 || (expected == 0
+                ? streamId < Volatile.Read(ref directMinExpectedStreamId)
+                : streamId != expected))
                 return;
+            if (directReceiveNeedsKeyFrame && (expected == 0 || !HttpsH264Video.IsKeyFrame(frame, activeVideoCodec)))
+                return;
+            try { directReceiveNeedsKeyFrame = !queue.TryAdd(frame); }
+            catch (InvalidOperationException) { }
         }
-        else if (streamId != expected)
-        {
-            return;
-        }
-        var queue = directVideoQueue;
-        if (queue is null || queue.IsAddingCompleted)
-            return;
-        try { queue.TryAdd(frame); }
-        catch (ObjectDisposedException) { }
-        catch (InvalidOperationException) { }
     }
 
     private async Task<string> HandleDirectMultiVideoCommandAsync(DirectShareChannel link, string command)
@@ -1448,8 +1445,12 @@ internal sealed class TarsnezetEngine : IDisposable
                 return false;
 
             queue = new BlockingCollection<byte[]>(16);
-            directVideoQueue = queue;
-            Volatile.Write(ref directExpectedStreamId, 0);
+            lock (directVideoQueueLock)
+            {
+                directVideoQueue = queue;
+                directReceiveNeedsKeyFrame = false;
+                Volatile.Write(ref directExpectedStreamId, 0);
+            }
 
             string response;
             if (int.TryParse(monitor, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var num) &&
@@ -1495,9 +1496,24 @@ internal sealed class TarsnezetEngine : IDisposable
             directVideoWorker = RunDirectStreamAsync(link, source, token =>
                 Task.Run(() =>
                 {
-                    try { GStreamerVideo.Receive(activeQueue, size, pixels => PostVideoFrame(link, pixels, size, source), token, codec); }
-                    finally { activeQueue.Dispose(); }
-                }, token));
+                    try
+                    {
+                        token.ThrowIfCancellationRequested();
+                        GStreamerVideo.Receive(activeQueue, size, pixels => PostVideoFrame(link, pixels, size, source), token, codec);
+                    }
+                    finally
+                    {
+                        lock (directVideoQueueLock)
+                        {
+                            if (ReferenceEquals(directVideoQueue, activeQueue))
+                            {
+                                Volatile.Write(ref directExpectedStreamId, -1);
+                                directVideoQueue = null;
+                            }
+                        }
+                        activeQueue.Dispose();
+                    }
+                }));
 
             previewTransport = size == GStreamerVideo.FullHd ? "Full HD · Közvetlen"
                 : $"{size.Width} × {size.Height} · Közvetlen";
@@ -1530,9 +1546,14 @@ internal sealed class TarsnezetEngine : IDisposable
         {
             if (!queueOwnedByWorker && queue is not null)
             {
-                Volatile.Write(ref directExpectedStreamId, -1);
-                if (ReferenceEquals(directVideoQueue, queue))
-                    directVideoQueue = null;
+                lock (directVideoQueueLock)
+                {
+                    if (ReferenceEquals(directVideoQueue, queue))
+                    {
+                        Volatile.Write(ref directExpectedStreamId, -1);
+                        directVideoQueue = null;
+                    }
+                }
                 queue.Dispose();
             }
         }
@@ -1582,11 +1603,13 @@ internal sealed class TarsnezetEngine : IDisposable
 
     private async Task StopDirectStreamAsync()
     {
-        Volatile.Write(ref directExpectedStreamId, -1);
-        var queue = directVideoQueue;
-        directVideoQueue = null;
-        try { queue?.CompleteAdding(); }
-        catch (ObjectDisposedException) { }
+        lock (directVideoQueueLock)
+        {
+            Volatile.Write(ref directExpectedStreamId, -1);
+            var queue = directVideoQueue;
+            directVideoQueue = null;
+            queue?.CompleteAdding();
+        }
         var source = directVideoStop;
         if (source is null)
             return;

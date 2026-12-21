@@ -31,6 +31,8 @@ internal sealed class DirectShareChannel : IDisposable
     private readonly Action<int, byte[]>? onDataVideoFrame;
     private readonly bool useDataVideo;
     private readonly object videoSendLock = new();
+    private int videoSendStreamId = -1;
+    private bool videoSendNeedsKeyFrame = true;
     private int videoAssembleStreamId = -1;
     private byte[]? videoAssembleBuffer;
     private int videoAssembleWritten;
@@ -120,16 +122,24 @@ internal sealed class DirectShareChannel : IDisposable
     {
         if (Closed || !useDataVideo || videoReady.Task.Status != TaskStatus.RanToCompletion)
             return;
-        if (frame.Length == 0 || frame.Length > MaxVideoFrameBytes)
-            return;
         var channel = videoReady.Task.Result;
         if (channel.readyState != RTCDataChannelState.open)
             return;
         var limit = keyFrame ? MaxKeyFrameBufferedBytes : MaxDeltaFrameBufferedBytes;
-        var chunks = (frame.Length + VideoChunkLength - 1) / VideoChunkLength;
-        var totalWireBytes = (ulong)frame.Length + (ulong)chunks * VideoHeaderBytes;
         lock (videoSendLock)
         {
+            if (videoSendStreamId != streamId)
+            {
+                videoSendStreamId = streamId;
+                videoSendNeedsKeyFrame = true;
+            }
+            if (videoSendNeedsKeyFrame && !keyFrame)
+                return;
+            videoSendNeedsKeyFrame = true;
+            if (frame.Length == 0 || frame.Length > MaxVideoFrameBytes)
+                return;
+            var chunks = (frame.Length + VideoChunkLength - 1) / VideoChunkLength;
+            var totalWireBytes = (ulong)frame.Length + (ulong)chunks * VideoHeaderBytes;
             if (totalWireBytes > limit || channel.bufferedAmount > limit - totalWireBytes)
                 return;
             var offset = 0;
@@ -147,6 +157,7 @@ internal sealed class DirectShareChannel : IDisposable
                 channel.send(packet);
                 offset += count;
             }
+            videoSendNeedsKeyFrame = offset != frame.Length;
         }
     }
 

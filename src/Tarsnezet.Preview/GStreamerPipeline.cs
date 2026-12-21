@@ -136,6 +136,10 @@ internal sealed class GStreamerPipeline : IDisposable
         finally { gst_mini_object_unref(sample); }
     }
 
+    public ulong PendingInputBuffers => source != IntPtr.Zero
+        ? gst_app_src_get_current_level_buffers(source)
+        : throw new InvalidOperationException("A GStreamer-folyamatnak nincs appsrc bemenete.");
+
     public void Push(byte[] frame)
     {
         var buffer = gst_buffer_new_allocate(IntPtr.Zero, (UIntPtr)frame.Length, IntPtr.Zero);
@@ -218,6 +222,7 @@ internal sealed class GStreamerPipeline : IDisposable
     [DllImport(Core, CallingConvention = CallingConvention.Cdecl)] private static extern void gst_mini_object_unref(IntPtr instance);
     [DllImport(App, CallingConvention = CallingConvention.Cdecl)] private static extern IntPtr gst_app_sink_try_pull_sample(IntPtr sink, ulong timeout);
     [DllImport(App, CallingConvention = CallingConvention.Cdecl)] private static extern int gst_app_src_push_buffer(IntPtr source, IntPtr buffer);
+    [DllImport(App, CallingConvention = CallingConvention.Cdecl)] private static extern ulong gst_app_src_get_current_level_buffers(IntPtr source);
     [DllImport(App, CallingConvention = CallingConvention.Cdecl)] private static extern int gst_app_src_end_of_stream(IntPtr source);
     [DllImport("glib-2.0-0.dll", CallingConvention = CallingConvention.Cdecl)] private static extern void g_error_free(IntPtr error);
     [DllImport("glib-2.0-0.dll", CallingConvention = CallingConvention.Cdecl)] private static extern void g_free(IntPtr memory);

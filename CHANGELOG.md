@@ -2,6 +2,12 @@
 
 A bejegyzések a legújabb verzióval kezdődnek.
 
+## v0.2.14 – Kulcsképkocka-szinkronizált P2P videóküldés és tiszta kép görgetéskor
+
+- **Kulcsképkocka-szinkronizált hibavédelem (küldő és fogadó oldalon):** Ha a közvetlen WebRTC P2P videócsatornán a pufferkorlát vagy a fogadási sor megtelése miatt egy képkocka kiesik, a küldő és a fogadó is a következő teljes kulcsképkockánál folytatja az átvitelt. Ez megszünteti a görgetéskor jelentkező, elcsúszott vagy egymásra ragadt képrészleteket (terheléskor legfeljebb rövid képmegállás látszódhat a következő kulcsképkockáig).
+- **Tömörített GStreamer-pufferek védelme:** A kódoló (`appsink`) és a dekóder (`appsrc`) tömörített videóútvonalán kikapcsolásra került az egyesével történő automatikus képkocka-eldobás (a dekóder bemeneti pufferszintjének figyelésével); a már kikódolt, nyers képekből továbbra is eldobhatók a régiek a késés elkerülése érdekében.
+- **Versenyhelyzet-mentes sorlezárás:** A dekóder háttérfeladata minden leállási és lemondási ágon szinkronizált zár alatt választja le, majd szabadítja fel a videósort.
+
 ## v0.2.13 – Stabilabb WebRTC P2P videóküldés, részletesebb diagnosztika és néző oldali hibaablak
 
 - **RFC 8831-kompatibilis, legfeljebb 16 KiB-os SCTP-csomagméret és szigorú puffervédelem:** A közvetlen P2P videócsatorna darabmérete a 12 bájtos fejléccel együtt legfeljebb 16 384 bájtra csökkent, így nagy bitrátán (pl. H.265 Éles) kisebb az esélye, hogy a videó feltartsa a vezérlő életjelet. A küldő már a képkocka megkezdése előtt ellenőrzi a teljes csomagméretet a pufferhatárhoz képest (1 MiB kulcsképkockánál, 256 KiB egyébként), és darabonként is megáll a határ előtt, így nem hagy félbe kulcsképkockát.
