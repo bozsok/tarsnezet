@@ -1,0 +1,36 @@
+# .NET / Visual Studio / IDE
+bin/
+obj/
+.vs/
+.vscode/
+.idea/
+TestResults/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.cache
+*.pdb
+*.nupkg
+
+# Kiadási binárisok, telepítők és csomagolt futtatókörnyezet
+artifacts/*.exe
+artifacts/*.zip
+server/*.zip
+**/gstreamer/
+
+# Éles szerverkonfigurációk és titkok (soha ne kerüljenek verziókezelésbe!)
+**/config.private.php
+**/.env
+**/.env.*
+
+# Naplók és ideiglenes fájlok
+*.log
+*.tmp
+*.bak
+*.orig
+
+# Windows rendszerfájlok
+Thumbs.db
+ehthumbs.db
+Desktop.ini

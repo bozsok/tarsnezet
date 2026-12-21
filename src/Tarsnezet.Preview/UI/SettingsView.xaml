@@ -1,0 +1,259 @@
+<UserControl x:Class="Tarsnezet.Preview.UI.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{StaticResource CanvasBrush}">
+    <ScrollViewer Style="{StaticResource PageScrollViewer}">
+        <Grid MaxWidth="1160" HorizontalAlignment="Stretch" Margin="24,20,24,24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Fejléc kártya -->
+            <Border Grid.Row="0" Style="{StaticResource CardBorder}" Padding="18,14" MinHeight="72" Margin="0,0,0,16">
+                <DockPanel>
+                    <Border x:Name="PairingStateBadge" DockPanel.Dock="Right" VerticalAlignment="Center"
+                            Background="{StaticResource InsetBrush}" BorderBrush="{StaticResource BorderBrushSubtle}"
+                            BorderThickness="1" CornerRadius="16" Padding="14,6" Visibility="Collapsed">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="7" Height="7" Fill="{StaticResource AccentBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                            <TextBlock Text="Társítási állapot: " FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                            <TextBlock Text="Aktív" FontSize="12" FontWeight="Bold" Foreground="{StaticResource AccentTextBrush}" />
+                        </StackPanel>
+                    </Border>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="40" Height="40" CornerRadius="9" Background="{StaticResource AccentSubtleBrush}" Margin="0,0,14,0">
+                            <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="19"
+                                       Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Beállítások" FontSize="17" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                            <TextBlock Text="Hálózati jelzőszerver, azonosítás, megjelenítés és diagnosztikai naplózás"
+                                       FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- 2×2 kártyás rács -->
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="16" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- 1. Kártya: Kapcsolat és jelzőszerver -->
+                <Border Grid.Column="0" Grid.Row="0" Style="{StaticResource CardBorder}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                            <Border Width="34" Height="34" CornerRadius="8" Background="{StaticResource AccentSubtleBrush}" Margin="0,0,12,0">
+                                <TextBlock Text="&#xE968;" FontFamily="Segoe MDL2 Assets" FontSize="16"
+                                           Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Kapcsolat és jelzőszerver" FontSize="14.5" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                                <TextBlock Text="Központi HTTPS-végpont és csatlakozás" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <TextBlock Text="Jelzőszerver címe" FontSize="12.5" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,6" />
+                        <TextBox x:Name="ServerAddressInput" Style="{StaticResource ModernTextBox}" Margin="0,0,0,12" />
+
+                        <TextBlock Text="Belépési kulcs az első csatlakozáshoz" FontSize="12.5" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,6" />
+                        <PasswordBox x:Name="InviteKeyInput" Style="{StaticResource ModernPasswordBox}" Margin="0,0,0,16" />
+
+                        <Button x:Name="ConnectButton" Content="Csatlakozás a központhoz"
+                                Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left"
+                                Click="ConnectButton_Click" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 2. Kártya: Megjelenítés és diagnosztika -->
+                <Border Grid.Column="2" Grid.Row="0" Style="{StaticResource CardBorder}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                            <Border Width="34" Height="34" CornerRadius="8" Background="{StaticResource AccentSubtleBrush}" Margin="0,0,12,0">
+                                <TextBlock Text="&#xE7F4;" FontFamily="Segoe MDL2 Assets" FontSize="16"
+                                           Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Megjelenítés és diagnosztika" FontSize="14.5" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                                <TextBlock Text="Kurzorbeállítás és eseménynapló" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <Border Style="{StaticResource InsetBorder}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,6">
+                                    <Border DockPanel.Dock="Right" Background="{StaticResource SurfaceBrush}"
+                                            BorderBrush="{StaticResource BorderBrushSubtle}" BorderThickness="1"
+                                            CornerRadius="7" Padding="2" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button x:Name="QualitySaverButton" Content="Takarékos"
+                                                    Style="{StaticResource NavTabButton}" Padding="10,4" FontSize="12"
+                                                    ToolTip="Újraindítás nélkül, menet közben is átváltható."
+                                                    Click="QualitySaverButton_Click" />
+                                            <Button x:Name="QualityNormalButton" Content="Normál"
+                                                    Style="{StaticResource NavTabButton}" Padding="10,4" FontSize="12"
+                                                    ToolTip="Újraindítás nélkül, menet közben is átváltható."
+                                                    Margin="2,0" Click="QualityNormalButton_Click" />
+                                            <Button x:Name="QualitySharpButton" Content="Éles"
+                                                    Style="{StaticResource NavTabButton}" Padding="10,4" FontSize="12"
+                                                    ToolTip="Újraindítás nélkül, menet közben is átváltható."
+                                                    Click="QualitySharpButton_Click" />
+                                        </StackPanel>
+                                    </Border>
+                                    <TextBlock Text="Képminőség és sávszélesség" FontSize="13" FontWeight="SemiBold"
+                                               Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <TextBlock x:Name="QualityHintText" FontSize="12"
+                                           Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource InsetBorder}" Margin="0,0,0,14">
+                            <CheckBox x:Name="CursorVisibleCheckBox"
+                                      Content="Egérmutató megjelenítése állóképes módban"
+                                      FontSize="13" FontWeight="Medium"
+                                      Foreground="{StaticResource TextPrimaryBrush}"
+                                      Checked="CursorVisibleCheckBox_Changed"
+                                      Unchecked="CursorVisibleCheckBox_Changed" />
+                        </Border>
+
+                        <Border Style="{StaticResource InsetBorder}" Margin="0,0,0,14">
+                            <DockPanel>
+                                <Button x:Name="OpenLogsButton" DockPanel.Dock="Right" Content="Napló megnyitása  →"
+                                        Style="{StaticResource SecondaryButton}" VerticalAlignment="Center"
+                                        Click="OpenLogsButton_Click" />
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock Text="Munkamenet-napló" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                                    <TextBlock Text="Helyi és szerveres diagnosztikai bejegyzések" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource InsetBorder}">
+                            <DockPanel>
+                                <Button x:Name="CheckUpdateButton" DockPanel.Dock="Right" Content="Frissítés keresése"
+                                        Style="{StaticResource SecondaryButton}" VerticalAlignment="Center"
+                                        Click="CheckUpdateButton_Click" />
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock Text="Programfrissítés" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                                    <TextBlock x:Name="VersionInfoText" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- 3. Kártya: Azonosítás és profil -->
+                <Border Grid.Column="0" Grid.Row="2" Style="{StaticResource CardBorder}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                            <Border Width="34" Height="34" CornerRadius="8" Background="{StaticResource AccentSubtleBrush}" Margin="0,0,12,0">
+                                <TextBlock Text="&#xE77B;" FontFamily="Segoe MDL2 Assets" FontSize="16"
+                                           Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Azonosítás és profil" FontSize="14.5" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                                <TextBlock Text="Helyi gépnév és társított gép elnevezése" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <TextBlock Text="Saját gép neve" FontSize="12.5" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,6" />
+                        <TextBox x:Name="MachineNameInput" Style="{StaticResource ModernTextBox}" MaxLength="30" Margin="0,0,0,14" />
+
+                        <StackPanel x:Name="PeerAliasSection" Visibility="Collapsed" Margin="0,0,0,14">
+                            <TextBlock Text="A társ megjelenített neve" FontSize="12.5" FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,6" />
+                            <ComboBox x:Name="AliasPeerSelector" DisplayMemberPath="DisplayName" SelectedValuePath="Id"
+                                      Margin="0,0,0,8" Padding="8,6" FontSize="12.5" Visibility="Collapsed"
+                                      SelectionChanged="AliasPeerSelector_SelectionChanged" />
+                            <DockPanel LastChildFill="True">
+                                <Button x:Name="SaveAliasButton" DockPanel.Dock="Right" Content="Név mentése"
+                                        Style="{StaticResource PrimaryButton}" Margin="10,0,0,0" Padding="14,7"
+                                        Click="SaveAliasButton_Click" />
+                                <TextBox x:Name="PeerAliasInput" Style="{StaticResource ModernTextBox}" MaxLength="100" />
+                            </DockPanel>
+                        </StackPanel>
+
+                        <Border Style="{StaticResource InsetBorder}">
+                            <StackPanel>
+                                <CheckBox x:Name="StartWithWindowsCheckBox"
+                                          Content="Indítás a Windows-zal (tálcára minimalizálva)"
+                                          FontSize="12.5" FontWeight="Medium"
+                                          Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,8"
+                                          Checked="StartWithWindowsCheckBox_Changed"
+                                          Unchecked="StartWithWindowsCheckBox_Changed" />
+                                <DockPanel>
+                                    <Button x:Name="OpenTaskbarSettingsButton" DockPanel.Dock="Right"
+                                            Content="Tálcaikonok…" Style="{StaticResource SecondaryButton}"
+                                            Padding="10,4" FontSize="12" VerticalAlignment="Center"
+                                            ToolTip="Windows tálcabeállítások megnyitása az ikon láthatóvá tételéhez"
+                                            Click="OpenTaskbarSettingsButton_Click" />
+                                    <CheckBox x:Name="MinimizeToTrayCheckBox"
+                                              Content="Bezáráskor tálcára csukás (óra mellé)"
+                                              FontSize="12.5" FontWeight="Medium" VerticalAlignment="Center"
+                                              Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,10,0"
+                                              Checked="MinimizeToTrayCheckBox_Changed"
+                                              Unchecked="MinimizeToTrayCheckBox_Changed" />
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- 4. Kártya: Kapcsolatkezelés -->
+                <Border Grid.Column="2" Grid.Row="2" Style="{StaticResource CardBorder}">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,16">
+                            <Border DockPanel.Dock="Right" Background="{StaticResource DangerSubtleBrush}"
+                                    BorderBrush="{StaticResource DangerBorderBrush}" BorderThickness="1"
+                                    CornerRadius="5" Padding="8,3" VerticalAlignment="Center">
+                                <TextBlock Text="FIGYELEM" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource DangerTextBrush}" />
+                            </Border>
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="34" Height="34" CornerRadius="8" Background="{StaticResource DangerSubtleBrush}" Margin="0,0,12,0">
+                                    <TextBlock Text="&#xE7BA;" FontFamily="Segoe MDL2 Assets" FontSize="16"
+                                               Foreground="{StaticResource DangerBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Kapcsolatkezelés" FontSize="14.5" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                                    <TextBlock Text="Társítás megszüntetése" FontSize="12" Foreground="{StaticResource DangerTextBrush}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </DockPanel>
+
+                        <Border Background="{StaticResource DangerSubtleBrush}" BorderBrush="{StaticResource DangerBorderBrush}"
+                                BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,14">
+                            <TextBlock Text="A társítás törlése megszünteti a kiválasztott számítógéppel való mentett kapcsolatot (a többi társított gép érintetlen marad). Új használathoz ismét párosítás szükséges."
+                                       FontSize="12.5" Foreground="{StaticResource DangerTextBrush}" TextWrapping="Wrap" />
+                        </Border>
+
+                        <ComboBox x:Name="ForgetPeerSelector" DisplayMemberPath="DisplayName" SelectedValuePath="Id"
+                                  Margin="0,0,0,12" Padding="8,6" FontSize="12.5" Visibility="Collapsed" />
+
+                        <Button x:Name="ForgetPeerButton" Content="Társítás törlése"
+                                Style="{StaticResource DangerButton}" HorizontalAlignment="Left"
+                                Click="ForgetPeerButton_Click" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Visszajelzés sáv -->
+            <TextBlock x:Name="FeedbackText" Grid.Row="2" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}"
+                       Margin="4,14,4,0" Visibility="Collapsed" />
+        </Grid>
+    </ScrollViewer>
+</UserControl>

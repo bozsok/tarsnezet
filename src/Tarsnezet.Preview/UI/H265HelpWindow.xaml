@@ -1,0 +1,105 @@
+<Window x:Class="Tarsnezet.Preview.UI.H265HelpWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="H.265 (HEVC) gyorsítás bekapcsolása"
+        Width="520"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Background="{StaticResource CanvasBrush}"
+        FontFamily="Segoe UI Variable Text, Segoe UI"
+        Foreground="{StaticResource TextPrimaryBrush}"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType">
+    <Window.Resources>
+        <ResourceDictionary Source="Theme.xaml" />
+    </Window.Resources>
+
+    <Border Margin="18" Background="{StaticResource SurfaceBrush}"
+            BorderBrush="{StaticResource BorderBrushSubtle}" BorderThickness="1"
+            CornerRadius="12" Padding="22,20">
+        <StackPanel>
+            <!-- Fejléc -->
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                <Border Width="38" Height="38" CornerRadius="10"
+                        Background="{StaticResource AccentSubtleBrush}" Margin="0,0,12,0" VerticalAlignment="Center">
+                    <TextBlock Text="&#xE946;" FontFamily="Segoe MDL2 Assets" FontSize="18"
+                               Foreground="{StaticResource AccentBrush}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="H.265 (HEVC) gyorsítás bekapcsolása" FontSize="16" FontWeight="Bold"
+                               Foreground="{StaticResource TextPrimaryBrush}" />
+                    <TextBlock Text="Kisebb adatforgalom és élesebb képminőség" FontSize="12.5"
+                               Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Leírás -->
+            <TextBlock FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,14">
+                A Társnézet jelenleg a megbízható H.264 videómódot használja ezen a számítógépen.
+                Ha elérhetővé válik a hardveres H.265 (HEVC) támogatás, a képátvitel körülbelül 30%-kal kevesebb internetes adatforgalommal, még tisztább képet nyújt.
+            </TextBlock>
+
+            <!-- Gép jelenlegi állapota -->
+            <Border Background="{StaticResource InsetBrush}" BorderBrush="{StaticResource BorderBrushSubtle}"
+                    BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="JELENLEGI ÁLLAPOT EZEN A GÉPEN" FontSize="10.5" FontWeight="Bold"
+                               Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,8" />
+                    <DockPanel Margin="0,0,0,6">
+                        <Border x:Name="EncoderPill" DockPanel.Dock="Right" CornerRadius="10" Padding="9,2" VerticalAlignment="Center">
+                            <TextBlock x:Name="EncoderStatusText" FontSize="11.5" FontWeight="Bold" />
+                        </Border>
+                        <TextBlock Text="Hardveres H.265 kódoló (megosztáshoz)" FontSize="12.5"
+                                   Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <DockPanel>
+                        <Border x:Name="DecoderPill" DockPanel.Dock="Right" CornerRadius="10" Padding="9,2" VerticalAlignment="Center">
+                            <TextBlock x:Name="DecoderStatusText" FontSize="11.5" FontWeight="Bold" />
+                        </Border>
+                        <TextBlock Text="Hardveres H.265 dekódoló (megtekintéshez)" FontSize="12.5"
+                                   Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Telepítési lépések -->
+            <TextBlock Text="TELEPÍTÉSI ÉS BEÁLLÍTÁSI TANÁCSOK" FontSize="10.5" FontWeight="Bold"
+                       Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,8" />
+
+            <Border Background="{StaticResource InsetBrush}" BorderBrush="{StaticResource BorderBrushSubtle}"
+                    BorderThickness="1" CornerRadius="8" Padding="14,12" Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock FontSize="12.5" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,0,0,8">
+                        <Run FontWeight="SemiBold" Text="1. Windows HEVC videóbővítmény telepítése:" />
+                        <Run Text=" nyisd meg a Microsoft Store-ban a hivatalos HEVC Video Extensions csomagot az alábbi gombbal, majd telepítsd. (Ha a gyártói csomag ezen a gépen nem érhető el, a Microsoft Store keresőjében a „HEVC Video Extensions” néven találod meg.)" />
+                    </TextBlock>
+                    <TextBlock FontSize="12.5" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,0,0,8">
+                        <Run FontWeight="SemiBold" Text="2. Videokártya-illesztőprogram frissítése:" />
+                        <Run Text=" ellenőrizd a Windows Update-et vagy a videokártya (Intel, AMD, NVIDIA) frissítéseit. A hardveres H.265-höz 2016 utáni grafikus egység szükséges." />
+                    </TextBlock>
+                    <TextBlock FontSize="12.5" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap">
+                        <Run FontWeight="SemiBold" Text="3. Társnézet újraindítása:" />
+                        <Run Text=" külön beállításra nincs szükség — újraindítás után a program automatikusan felismeri és használja a H.265-öt." />
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+
+            <!-- Gombok -->
+            <DockPanel LastChildFill="False">
+                <Button x:Name="OpenStoreButton" DockPanel.Dock="Left"
+                        Content="HEVC bővítmény megnyitása a Store-ban"
+                        Style="{StaticResource PrimaryButton}" Padding="16,9" FontSize="13"
+                        Click="OpenStoreButton_Click" />
+                <Button x:Name="CloseButton" DockPanel.Dock="Right"
+                        Content="Bezárás" IsCancel="True"
+                        Style="{StaticResource SecondaryButton}" Padding="16,9" FontSize="13"
+                        Click="CloseButton_Click" />
+            </DockPanel>
+        </StackPanel>
+    </Border>
+</Window>

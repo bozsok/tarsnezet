@@ -1,0 +1,54 @@
+<Window x:Class="Tarsnezet.Preview.UI.ApprovalModalWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Társnézet – Jóváhagyás"
+        Width="460"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        ShowInTaskbar="True"
+        Topmost="True"
+        ShowActivated="True"
+        Background="{StaticResource SurfaceBrush}"
+        FontFamily="Segoe UI Variable Text, Segoe UI"
+        Foreground="{StaticResource TextPrimaryBrush}"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType"
+        KeyboardNavigation.TabNavigation="Cycle">
+
+    <Border Padding="24,22" Background="{StaticResource SurfaceBrush}">
+        <StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                <Border Width="38" Height="38" CornerRadius="9" Background="{StaticResource AccentSubtleBrush}" Margin="0,0,12,0">
+                    <TextBlock x:Name="IconGlyph" Text="&#xE7F4;" FontFamily="Segoe MDL2 Assets" FontSize="18"
+                               Foreground="{StaticResource AccentBrush}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="TitleText" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                    <TextBlock x:Name="SubtitleText" Text="Jóváhagyás szükséges" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                </StackPanel>
+            </StackPanel>
+
+            <TextBlock x:Name="MessageText" TextWrapping="Wrap" FontSize="13.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,16" />
+
+            <StackPanel x:Name="MonitorListPanel" Visibility="Collapsed" Margin="0,0,0,18" />
+
+            <Grid Margin="0,4,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Button x:Name="RejectButton" Grid.Column="1" Content="Elutasítás"
+                        Style="{StaticResource SecondaryButton}" Margin="0,0,10,0" MinWidth="105"
+                        Click="RejectButton_Click" />
+                <Button x:Name="AcceptButton" Grid.Column="2" Content="Elfogadás"
+                        Style="{StaticResource PrimaryButton}" MinWidth="115"
+                        Click="AcceptButton_Click" />
+            </Grid>
+        </StackPanel>
+    </Border>
+</Window>

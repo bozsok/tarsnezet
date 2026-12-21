@@ -1,0 +1,1 @@
+Tarsnezet private directory access check

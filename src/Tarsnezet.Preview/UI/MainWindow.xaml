@@ -1,0 +1,145 @@
+<Window x:Class="Tarsnezet.Preview.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:Tarsnezet.Preview.UI"
+        Title="Társnézet"
+        Width="1180"
+        Height="760"
+        MinWidth="680"
+        MinHeight="500"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="SingleBorderWindow"
+        ResizeMode="CanResize"
+        Background="{StaticResource CanvasBrush}"
+        FontFamily="Segoe UI Variable Text, Segoe UI"
+        Foreground="{StaticResource TextPrimaryBrush}"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType">
+    <Window.Resources>
+        <ResourceDictionary Source="Theme.xaml" />
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Beépített Windows címsor alatti fehér fejléc -->
+        <Border x:Name="TopHeaderBar" Grid.Row="0" Background="{StaticResource SurfaceBrush}"
+                BorderBrush="{StaticResource BorderBrushSubtle}" BorderThickness="0,0,0,1"
+                Padding="16,8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Bal oldal: csak aktív megosztáskor megjelenő állapotjelvény -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border x:Name="StreamStatusBadge" Background="{StaticResource AccentSubtleBrush}"
+                            CornerRadius="12" Padding="10,3" VerticalAlignment="Center" Visibility="Collapsed">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="6" Height="6" Fill="{StaticResource AccentBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock x:Name="StreamStatusText" Text="ÉLŐ ADATFOLYAM" FontSize="11" FontWeight="Bold"
+                                       Foreground="{StaticResource AccentTextBrush}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Közép: 3 fül (Főoldal, Beállítások, Névjegy) -->
+                <Border Grid.Column="1" Background="{StaticResource InsetBrush}"
+                        BorderBrush="{StaticResource BorderBrushSubtle}" BorderThickness="1"
+                        CornerRadius="8" Padding="3" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="HomeTabButton" Content="Főoldal" Style="{StaticResource NavTabButton}"
+                                Margin="0,0,2,0" Click="HomeTabButton_Click" />
+                        <Button x:Name="SettingsTabButton" Content="Beállítások" Style="{StaticResource NavTabButton}"
+                                Margin="0,0,2,0" Click="SettingsTabButton_Click" />
+                        <Button x:Name="AboutTabButton" Content="Névjegy" Style="{StaticResource NavTabButton}"
+                                Click="AboutTabButton_Click" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Jobb oldal: csak aktív képnél megjelenő felbontás jelvény -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Border x:Name="ResolutionBadge" Background="{StaticResource InsetBrush}"
+                            BorderBrush="{StaticResource BorderBrushSubtle}" BorderThickness="1"
+                            CornerRadius="6" Padding="10,4" Visibility="Collapsed">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE7F4;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                                       Foreground="{StaticResource AccentBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock x:Name="ResolutionText" FontSize="11.5" FontWeight="SemiBold"
+                                       FontFamily="Consolas, Segoe UI" Foreground="{StaticResource TextSecondaryBrush}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Frissítési értesítősáv (csak ha újabb verzió érhető el a szerveren) -->
+        <Border x:Name="UpdateBanner" Grid.Row="1" Background="{StaticResource AccentSubtleBrush}"
+                BorderBrush="{StaticResource AccentBrush}" BorderThickness="0,0,0,1"
+                Padding="16,8" Visibility="Collapsed">
+            <DockPanel MaxWidth="1160" HorizontalAlignment="Stretch">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="InstallUpdateButton" Content="Frissítés most"
+                            Style="{StaticResource PrimaryButton}" Padding="14,5" FontSize="12.5"
+                            Margin="0,0,8,0" Click="InstallUpdateButton_Click" />
+                    <Button x:Name="DismissUpdateButton" Content="Később"
+                            Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="12"
+                            Click="DismissUpdateButton_Click" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" FontSize="15"
+                               Foreground="{StaticResource AccentBrush}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                    <TextBlock x:Name="UpdateBannerText" FontSize="13" FontWeight="SemiBold"
+                               Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Aktuális nézet -->
+        <Grid Grid.Row="2">
+            <ui:HomeView x:Name="HomePage" Visibility="Visible" />
+            <ui:ActiveViewerView x:Name="ViewerPage" Visibility="Collapsed" />
+            <ui:SettingsView x:Name="SettingsPage" Visibility="Collapsed" />
+            <ui:LogsView x:Name="LogsPage" Visibility="Collapsed" />
+            <ui:AboutView x:Name="AboutPage" Visibility="Collapsed" />
+        </Grid>
+
+        <!-- Alsó állapotsáv (csak valós adatokkal, üres mezők nélkül) -->
+        <Border x:Name="FooterBar" Grid.Row="3" Background="{StaticResource SurfaceBrush}"
+                BorderBrush="{StaticResource BorderBrushSubtle}" BorderThickness="0,1,0,0"
+                Padding="16,6">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="FooterLatencyText" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"
+                               VerticalAlignment="Center" Margin="0,0,14,0" Visibility="Collapsed" />
+                    <StackPanel x:Name="FooterSecurePanel" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
+                        <TextBlock Text="&#xE72E;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                                   Foreground="{StaticResource AccentBrush}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Védett csatorna (HTTPS)" FontSize="11.5" FontWeight="SemiBold"
+                                   Foreground="{StaticResource AccentTextBrush}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse x:Name="FooterServerDot" Width="7" Height="7" Margin="0,0,7,0" VerticalAlignment="Center" />
+                    <TextBlock x:Name="FooterServerText" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"
+                               VerticalAlignment="Center" />
+                    <TextBlock x:Name="FooterPeerSeparator" Text="  |  " FontSize="11.5" Foreground="{StaticResource BorderBrushDefault}"
+                               VerticalAlignment="Center" Visibility="Collapsed" />
+                    <TextBlock x:Name="FooterPeerText" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"
+                               VerticalAlignment="Center" Visibility="Collapsed" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

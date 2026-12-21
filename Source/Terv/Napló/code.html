@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+
+<html lang="hu"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><title>Társnézet v2.4 (x64) - Napló</title>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@300;400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<style>
+  body, button, input, select, textarea { font-family: 'Work Sans', 'Segoe UI', system-ui, -apple-system, sans-serif !important; }
+  .font-code, code, pre, #log-viewport, .log-entry { font-family: 'Cascadia Code', Consolas, 'JetBrains Mono', monospace !important; }
+</style>
+<style>@layer base { html, body { margin: 0; padding: 0; } body { overscroll-behavior: none; } } ::-webkit-scrollbar { width: 6px; height: 6px; } ::-webkit-scrollbar-track { background: rgba(0,0,0,0.05); } ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; } ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }</style>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      colors: {
+        slate: {
+          50: '#f8fafc',
+          100: '#f1f5f9',
+          200: '#e2e8f0',
+          300: '#cbd5e1',
+          400: '#94a3b8',
+          500: '#64748b',
+          600: '#475569',
+          700: '#334155',
+          800: '#1e293b',
+          900: '#0f172a',
+          950: '#020617',
+        },
+        primary: {
+          DEFAULT: '#004f8f',
+          hover: '#003e73',
+          light: '#e0effe'
+        }
+      }
+    }
+  }
+};
+</script>
+</head>
+<body class="bg-[#eef2f6] text-slate-800 antialiased select-none min-h-screen flex flex-col">
+<!-- Top Windows/App Shell Header -->
+<header class="fixed top-0 left-0 w-full z-50 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+<div class="h-10 w-full px-4 flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<div class="w-5 h-5 rounded bg-[#004f8f] flex items-center justify-center text-white shadow-sm">
+<span class="material-symbols-outlined text-[14px]">tv</span>
+</div>
+<span class="text-xs font-semibold tracking-tight text-slate-900">Társnézet v2.4 (x64)</span>
+<div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-medium border border-slate-200">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+<span>ÉLŐ ADATFOLYAM</span>
+</div>
+</div>
+<nav class="flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200/80">
+<a class="px-3 py-1 rounded text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors" data-path="fooldal" href="#">Főoldal</a>
+<a class="px-3 py-1 rounded text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors" data-path="beallitasok" href="#">Beállítások</a>
+<a class="px-3 py-1 rounded text-xs font-semibold text-[#004f8f] bg-white shadow-sm border border-slate-200 transition-colors" data-path="naplo" href="#">Napló</a>
+</nav>
+<div class="flex items-center gap-3">
+<div class="flex items-center gap-1.5 px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600 font-code text-[11px]">
+<span class="material-symbols-outlined text-[13px] text-[#004f8f]">videocam</span>
+<span>1920x1080 @ 60 FPS</span>
+</div>
+<div class="w-7 h-7 rounded-full bg-[#004f8f] flex items-center justify-center text-white shadow-sm">
+<span class="material-symbols-outlined text-[16px]">person</span>
+</div>
+<div class="flex items-center ml-1">
+<button class="w-8 h-7 flex items-center justify-center hover:bg-slate-100 text-slate-500 hover:text-slate-800 rounded transition-colors" type="button"><span class="material-symbols-outlined text-[14px]">minimize</span></button>
+<button class="w-8 h-7 flex items-center justify-center hover:bg-slate-100 text-slate-500 hover:text-slate-800 rounded transition-colors" type="button"><span class="material-symbols-outlined text-[13px]">check_box_outline_blank</span></button>
+<button class="w-8 h-7 flex items-center justify-center hover:bg-red-500 hover:text-white text-slate-500 rounded transition-colors" type="button"><span class="material-symbols-outlined text-[14px]">close</span></button>
+</div>
+</div>
+</div>
+</header>
+<!-- Main Workspace -->
+<main class="w-full pt-12 pb-9 px-4 md:px-6 max-w-7xl mx-auto flex-1 flex flex-col gap-3.5">
+<!-- Header Banner Card -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-3 p-4 rounded-xl bg-white border border-slate-200 shadow-sm">
+<div class="flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-lg bg-[#004f8f] text-white flex items-center justify-center shadow-sm shrink-0">
+<span class="material-symbols-outlined text-[22px]">terminal</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="font-bold text-base text-slate-900 tracking-tight">Naplózás és eseménykezelés</span>
+<span class="px-2 py-0.5 rounded bg-blue-50 text-[#004f8f] border border-blue-200 font-semibold text-[11px]">TELEMETRIA v2.4</span>
+</div>
+<p class="text-xs text-slate-500 flex items-center gap-1.5 mt-0.5">
+<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+<span class="font-medium text-slate-700">Diagnosztikai modul</span>
+<span class="text-slate-300">•</span>
+<span>PID: 8412</span>
+<span class="text-slate-300">•</span>
+<span>Kétirányú szinkronizált naplófolyam</span>
+</p>
+</div>
+</div>
+<div class="flex items-center gap-2 self-start md:self-auto shrink-0">
+<div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+<span class="material-symbols-outlined text-[16px] text-[#004f8f]">data_thresholding</span>
+<span class="font-code font-semibold text-slate-800">Buffer: 10 sor</span>
+<span class="text-slate-300 font-code">|</span>
+<span class="font-code text-slate-500">1.84 MB</span>
+</div>
+<div class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 text-xs">
+<span class="material-symbols-outlined text-[16px] text-slate-500">memory</span>
+<span class="font-medium">RAM: 42 MB</span>
+</div>
+</div>
+</div>
+<!-- Felső vezérlősáv a két checkbox-szal: ☑ 'Helyi naplózás' és ☑ 'Feltöltés a saját szerverre és megosztás a társított géppel' -->
+<div class="p-3.5 px-4 rounded-xl bg-white border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+<div class="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-8">
+<!-- Checkbox 1: Helyi naplózás -->
+<label class="flex items-center gap-2.5 cursor-pointer select-none group">
+<input checked="" class="w-4 h-4 rounded border-slate-300 text-[#004f8f] focus:ring-[#004f8f] focus:ring-offset-0 cursor-pointer" id="chk-local-log" type="checkbox"/>
+<div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
+<span class="text-xs font-bold text-slate-800 group-hover:text-[#004f8f] transition-colors">Helyi naplózás</span>
+<span class="text-[11px] text-slate-500">(mentés a helyi gép gyorsítótárába)</span>
+</div>
+</label>
+<!-- Checkbox 2: Feltöltés a saját szerverre és megosztás a társított géppel -->
+<label class="flex items-center gap-2.5 cursor-pointer select-none group">
+<input checked="" class="w-4 h-4 rounded border-slate-300 text-[#004f8f] focus:ring-[#004f8f] focus:ring-offset-0 cursor-pointer" id="chk-remote-log" type="checkbox"/>
+<div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
+<span class="text-xs font-bold text-slate-800 group-hover:text-[#004f8f] transition-colors">Feltöltés a saját szerverre és megosztás a társított géppel</span>
+<span class="text-[11px] text-slate-500">(titkosított telemetria valós időben)</span>
+</div>
+</label>
+</div>
+<div class="flex items-center gap-2 self-start lg:self-auto shrink-0">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold">
+<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        SZINKRON: AKTÍV
+      </span>
+</div>
+</div>
+<!-- 4 akciógomb: 'Helyi napló', 'Szervernapló', 'Mentés .log fájlba...', 'Naplónézet ürítése' -->
+<div class="p-2.5 rounded-xl bg-white border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
+<div class="flex flex-wrap items-center gap-2">
+<!-- Gomb 1: Helyi napló -->
+<button class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#004f8f] text-white shadow-sm font-semibold text-xs hover:bg-[#003e73] border border-[#004f8f] transition-colors" id="btn-tab-local" type="button">
+<span class="material-symbols-outlined text-[16px]">desktop_windows</span>
+<span>Helyi napló</span>
+<span class="px-1.5 py-0.2 rounded bg-white/20 text-white font-code text-[11px] leading-tight font-bold">10</span>
+</button>
+<!-- Gomb 2: Szervernapló -->
+<button class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-slate-900 border border-slate-200 transition-colors font-medium text-xs" id="btn-tab-server" type="button">
+<span class="material-symbols-outlined text-[16px] text-slate-500">dns</span>
+<span>Szervernapló</span>
+<span class="px-1.5 py-0.2 rounded bg-slate-200 text-slate-700 font-code text-[11px] leading-tight font-semibold">8</span>
+</button>
+<div class="w-px h-5 bg-slate-200 mx-1 hidden sm:block"></div>
+<!-- Gomb 3: Mentés .log fájlba... -->
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900 shadow-sm text-xs font-medium transition-colors" id="btn-save-log" type="button">
+<span class="material-symbols-outlined text-[16px] text-[#004f8f]">file_download</span>
+<span>Mentés .log fájlba...</span>
+</button>
+<!-- Gomb 4: Naplónézet ürítése -->
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 shadow-sm text-xs font-medium transition-colors" id="btn-clear-log" type="button">
+<span class="material-symbols-outlined text-[16px] text-rose-600">delete_sweep</span>
+<span>Naplónézet ürítése</span>
+</button>
+</div>
+<!-- Jobb oldali stream kezelők -->
+<div class="flex items-center gap-2 ml-auto">
+<button class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 text-xs font-semibold transition-colors" id="btn-autoscroll" type="button">
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+<span id="txt-autoscroll">Auto-görgetés: BE</span>
+</button>
+<button class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 text-xs font-medium transition-colors" id="btn-pause" type="button">
+<span class="material-symbols-outlined text-[15px]">pause</span>
+<span>Megállítás</span>
+</button>
+</div>
+</div>
+<!-- Sötétített, kontrasztos konzol naplónézet szintkiemelt log sorokkal ([INFO], [DEVICE], [STREAM], [SUCCESS]) -->
+<div class="rounded-xl shadow-md overflow-hidden bg-[#0d141f] border border-slate-800 text-slate-200 flex flex-col flex-1">
+<!-- Konzol fejléc -->
+<div class="flex items-center justify-between px-3.5 py-2 bg-[#131d2e] border-b border-slate-800">
+<div class="flex items-center gap-3">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-[#ef4444]"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b]"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#10b981]"></span>
+</div>
+<div class="flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#090f18] border border-slate-800 font-code text-[11px] text-sky-400">
+<span class="material-symbols-outlined text-[13px]">terminal</span>
+<span>tarsnezet@local:~/logs/client_stream.log</span>
+</div>
+</div>
+<div class="flex items-center gap-3 font-code text-[11px] text-slate-400">
+<span class="hidden sm:inline text-slate-500">UTF-8 • LF • 60 FPS SYNC</span>
+<button class="p-1 rounded hover:bg-slate-800 hover:text-white transition-colors text-slate-400" id="btn-copy-console" title="Másolás vágólapra" type="button">
+<span class="material-symbols-outlined text-[15px]">content_copy</span>
+</button>
+</div>
+</div>
+<!-- Log sorok tárolója -->
+<div class="p-3.5 font-code text-xs flex flex-col gap-1.5 max-h-[460px] overflow-y-auto selection:bg-[#004f8f] selection:text-white" id="log-viewport">
+<div class="log-entry flex items-start gap-2.5 hover:bg-slate-800/40 p-1 rounded transition-colors" data-level="INFO">
+<span class="text-slate-500 shrink-0 select-none">14:02:10.104</span>
+<span class="px-1.5 py-0.2 rounded bg-sky-950 text-sky-300 border border-sky-800 text-[10px] font-bold tracking-wider shrink-0">[INFO]</span>
+<span class="text-slate-200">AppInit: Társnézet motor v2.4 (x64) inicializálása megtörtént. Rendszer: <span class="text-sky-300 font-semibold">Windows 11 Enterprise</span> (Build 22631).</span>
+</div>
+<div class="log-entry flex items-start gap-2.5 hover:bg-slate-800/40 p-1 rounded transition-colors" data-level="DEVICE">
+<span class="text-slate-500 shrink-0 select-none">14:02:10.280</span>
+<span class="px-1.5 py-0.2 rounded bg-purple-950 text-purple-300 border border-purple-800 text-[10px] font-bold tracking-wider shrink-0">[DEVICE]</span>
+<span class="text-slate-200">Grafikus hardver: <span class="text-purple-200 font-semibold">NVIDIA GeForce RTX 4070 Ti SUPER</span> (NVENC támogatás: <span class="text-emerald-400 font-bold">IGEN</span>, AV1: Kész).</span>
+</div>
+<div class="log-entry flex items-start gap-2.5 hover:bg-slate-800/40 p-1 rounded transition-colors" data-level="INFO">
+<span class="text-slate-500 shrink-0 select-none">14:02:10.412</span>
+<span class="px-1.5 py-0.2 rounded bg-sky-950 text-sky-300 border border-sky-800 text-[10px] font-bold tracking-wider shrink-0">[INFO]</span>
+<span class="text-slate-200">Kijelződetektálás befejezve: 2 fizikai monitor észlelve (Fő: 2560x1440@144Hz, Másodlagos: 1920x1080@60Hz).</span>
+</div>
+<div class="log-entry flex items-start gap-2.5 hover:bg-slate-800/40 p-1 rounded transition-colors" data-level="STREAM">
+<span class="text-slate-500 shrink-0 select-none">14:02:10.890</span>
+<span class="px-1.5 py-0.2 rounded bg-blue-950 text-blue-300 border border-blue-800 text-[10px] font-bold tracking-wider shrink-0">[STREAM]</span>
+<span class="text-slate-200">CodecEngine: <span class="text-blue-300 font-semibold">H.264 hardveres dekóder</span> folyamat elindítva (Profil: High 4:4:4 Predictive, Gyorsítás: DXVA2/D3D11).</span>
+</div>
+<div class="log-entry flex items-start gap-2.5 hover:bg-slate-800/40 p-1 rounded transition-colors" data-level="INFO">
+<span class="text-slate-500 shrink-0 select-none">14:02:11.102</span>
+<span class="px-1.5 py-0.2 rounded bg-sky-950 text-sky-300 border border-sky-800 text-[10px] font-bold tracking-wider shrink-0">[INFO]</span>
+<span class="text-slate-200">Megtekintési kérés érkezett lokális felületről: <span class="text-sky-300 underline font-semibold">'PC-STUDIO-WIN11'</span> munkamenet engedélyezve.</span>
+</div>
+<div class="log-entry flex items-start gap-2.5 hover:bg-slate-800/40 p-1 rounded transition-colors" data-level="DEVICE">
+<span class="text-slate-500 shrink-0 select-none">14:02:11.350</span>
+<span class="px-1.5 py-0.2 rounded bg-purple-950 text-purple-300 border border-purple-800 text-[10px] font-bold tracking-wider shrink-0">[DEVICE]</span>
+<span class="text-slate-200">Aktív asztalforrás átváltva: <span class="text-purple-200 font-semibold">Display 1</span> (Főképernyő - 2560x1440 kimeneti felbontásra skálázva).</span>
+</div>
+<div class="log-entry flex items-start gap-2.5 hover:bg-slate-800/40 p-1 rounded transition-colors" data-level="STREAM">
+<span class="text-slate-500 shrink-0 select-none">14:02:11.720</span>
+<span class="px-1.5 py-0.2 rounded bg-blue-950 text-blue-300 border border-blue-800 text-[10px] font-bold tracking-wider shrink-0">[STREAM]</span>
+<span class="text-slate-200">Bemeneti egérmozgások és billentyűzet-hookok csatolva a távoli ablakhoz (Alacsony késleltetésű RawInput API).</span>
+</div>
+<div class="log-entry flex items-start gap-2.5 hover:bg-slate-800/40 p-1 rounded transition-colors" data-level="SUCCESS">
+<span class="text-slate-500 shrink-0 select-none">14:02:12.005</span>
+<span class="px-1.5 py-0.2 rounded bg-emerald-950 text-emerald-300 border border-emerald-800 text-[10px] font-bold tracking-wider shrink-0">[SUCCESS]</span>
+<span class="text-slate-200">Képkocka szinkronizáció stabil: <span class="text-emerald-300 font-bold">60.0 FPS</span>, Pufferelési veszteség: <span class="text-emerald-200">0.00%</span>, Célkésleltetés elérése: <span class="text-emerald-300 font-bold">12ms</span>.</span>
+</div>
+<div class="log-entry flex items-start gap-2.5 hover:bg-slate-800/40 p-1 rounded transition-colors" data-level="INFO">
+<span class="text-slate-500 shrink-0 select-none">14:02:12.450</span>
+<span class="px-1.5 py-0.2 rounded bg-sky-950 text-sky-300 border border-sky-800 text-[10px] font-bold tracking-wider shrink-0">[INFO]</span>
+<span class="text-slate-200">Automatikus felbontás-ellenőrzés: Nincs méretváltozás a gazdagépen. Helyi gyorsítótár ürítve.</span>
+</div>
+<div class="log-entry flex items-start gap-2.5 hover:bg-slate-800/40 p-1 rounded transition-colors" data-level="STREAM">
+<span class="text-slate-500 shrink-0 select-none">14:02:13.110</span>
+<span class="px-1.5 py-0.2 rounded bg-blue-950 text-blue-300 border border-blue-800 text-[10px] font-bold tracking-wider shrink-0">[STREAM]</span>
+<span class="text-slate-200">Adaptív bitráta szabályozás: Bitsebesség rögzítve <span class="text-sky-300 font-semibold">18 500 kbps</span> értéken (H.264 CBR mód).</span>
+</div>
+</div>
+</div>
+<!-- Alsó szűrő és keresősáv -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-white border border-slate-200 shadow-sm">
+<div class="flex items-center gap-3">
+<div class="flex items-center gap-1.5 text-slate-700 font-medium text-xs">
+<span class="material-symbols-outlined text-[16px] text-[#004f8f]">sync</span>
+<span>Naplófolyam szinkronban</span>
+</div>
+<span class="text-slate-300 font-code text-xs">|</span>
+<div class="flex items-center gap-1.5 text-xs text-slate-600">
+<span class="text-slate-400">Szint szűrő:</span>
+<select class="py-1 px-2 text-xs rounded border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:ring-1 focus:ring-[#004f8f] focus:outline-none" id="select-level-filter">
+<option value="ALL">MINDEN SZINT</option>
+<option value="INFO">[INFO]</option>
+<option value="DEVICE">[DEVICE]</option>
+<option value="STREAM">[STREAM]</option>
+<option value="SUCCESS">[SUCCESS]</option>
+</select>
+</div>
+</div>
+<div class="relative w-full sm:w-80">
+<span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[17px]">search</span>
+<input class="w-full pl-9 pr-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 placeholder:text-slate-400 text-xs shadow-sm focus:outline-none focus:bg-white focus:border-[#004f8f] focus:ring-1 focus:ring-[#004f8f] transition-all" id="input-log-search" placeholder="Keresés a naplóban: Kulcsszó (pl. H.264, TLS)" type="text"/>
+</div>
+</div>
+</main>
+<!-- Windows Status Bar Footer -->
+<footer class="fixed bottom-0 left-0 w-full z-40 bg-white/95 border-t border-slate-200 backdrop-blur-md shadow-sm">
+<div class="h-7 w-full px-4 flex items-center justify-between text-[11px] text-slate-500">
+<div class="flex items-center gap-3">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+<span class="text-slate-700 font-medium">Jelzőszerver: Kapcsolódva (wss://hub.tarsnezet.lan:8443)</span>
+</div>
+<span class="text-slate-300">|</span>
+<div class="flex items-center gap-1 text-slate-600">
+<span class="material-symbols-outlined text-[13px]">desktop_windows</span>
+<span>Társított gép: PC-STUDIO-WIN11</span>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<div class="flex items-center gap-1 text-slate-600">
+<span class="material-symbols-outlined text-[13px]">timer</span>
+<span>Hálózati késleltetés: 12ms</span>
+</div>
+<span class="text-slate-300">|</span>
+<div class="flex items-center gap-1 text-[#004f8f] font-semibold">
+<span class="material-symbols-outlined text-[13px]">verified_user</span>
+<span>Védett csatorna (TLS 1.3)</span>
+</div>
+</div>
+</div>
+</footer>
+<script>
+  (() => {
+    const searchInput = document.getElementById('input-log-search');
+    const levelFilter = document.getElementById('select-level-filter');
+    const logViewport = document.getElementById('log-viewport');
+    const clearBtn = document.getElementById('btn-clear-log');
+    const saveBtn = document.getElementById('btn-save-log');
+    const copyBtn = document.getElementById('btn-copy-console');
+    const autoScrollBtn = document.getElementById('btn-autoscroll');
+    const autoScrollTxt = document.getElementById('txt-autoscroll');
+    const pauseBtn = document.getElementById('btn-pause');
+    const tabLocal = document.getElementById('btn-tab-local');
+    const tabServer = document.getElementById('btn-tab-server');
+
+    let isAutoScroll = true;
+    let isPaused = false;
+
+    function filterLogs() {
+      const query = (searchInput?.value || '').toLowerCase().trim();
+      const level = levelFilter?.value || 'ALL';
+      const entries = logViewport.querySelectorAll('.log-entry');
+      entries.forEach(entry => {
+        const text = entry.textContent.toLowerCase();
+        const entryLevel = entry.getAttribute('data-level');
+        const matchesQuery = !query || text.includes(query);
+        const matchesLevel = level === 'ALL' || entryLevel === level;
+        entry.style.display = (matchesQuery && matchesLevel) ? 'flex' : 'none';
+      });
+    }
+
+    if (searchInput) searchInput.addEventListener('input', filterLogs);
+    if (levelFilter) levelFilter.addEventListener('change', filterLogs);
+
+    if (clearBtn && logViewport) {
+      clearBtn.addEventListener('click', () => {
+        logViewport.innerHTML = `
+          <div class="flex items-center justify-center p-8 text-slate-500 font-code text-xs">
+            [A helyi naplónézet kiürítve - Új bejövő telemetria várakozik...]
+          </div>
+        `;
+      });
+    }
+
+    if (saveBtn) {
+      saveBtn.addEventListener('click', () => {
+        const entries = Array.from(document.querySelectorAll('.log-entry')).map(e => e.innerText).join('\n');
+        const blob = new Blob([entries || 'Üres napló.'], { type: 'text/plain;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `tarsnezet_log_${new Date().toISOString().slice(0,19).replace(/[:T]/g,'_')}.log`;
+        a.click();
+      });
+    }
+
+    if (copyBtn) {
+      copyBtn.addEventListener('click', () => {
+        const entries = Array.from(document.querySelectorAll('.log-entry')).map(e => e.innerText).join('\n');
+        navigator.clipboard.writeText(entries);
+        copyBtn.innerHTML = '<span class="material-symbols-outlined text-[15px] text-emerald-400">check</span>';
+        setTimeout(() => {
+          copyBtn.innerHTML = '<span class="material-symbols-outlined text-[15px]">content_copy</span>';
+        }, 1500);
+      });
+    }
+
+    if (autoScrollBtn && autoScrollTxt) {
+      autoScrollBtn.addEventListener('click', () => {
+        isAutoScroll = !isAutoScroll;
+        autoScrollTxt.textContent = isAutoScroll ? 'Auto-görgetés: BE' : 'Auto-görgetés: KI';
+        if (isAutoScroll && logViewport) {
+          logViewport.scrollTop = logViewport.scrollHeight;
+        }
+      });
+    }
+
+    if (pauseBtn) {
+      pauseBtn.addEventListener('click', () => {
+        isPaused = !isPaused;
+        pauseBtn.innerHTML = isPaused 
+          ? '<span class="material-symbols-outlined text-[15px] text-emerald-600">play_arrow</span><span>Folytatás</span>'
+          : '<span class="material-symbols-outlined text-[15px]">pause</span><span>Megállítás</span>';
+      });
+    }
+
+    if (tabLocal && tabServer) {
+      tabLocal.addEventListener('click', () => {
+        tabLocal.className = 'flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#004f8f] text-white shadow-sm font-semibold text-xs hover:bg-[#003e73] border border-[#004f8f] transition-colors';
+        tabServer.className = 'flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-slate-900 border border-slate-200 transition-colors font-medium text-xs';
+      });
+
+      tabServer.addEventListener('click', () => {
+        tabServer.className = 'flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#004f8f] text-white shadow-sm font-semibold text-xs hover:bg-[#003e73] border border-[#004f8f] transition-colors';
+        tabLocal.className = 'flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-slate-900 border border-slate-200 transition-colors font-medium text-xs';
+      });
+    }
+  })();
+</script>
+</body></html>

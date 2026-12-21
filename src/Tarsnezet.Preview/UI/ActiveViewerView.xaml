@@ -1,0 +1,112 @@
+<UserControl x:Class="Tarsnezet.Preview.UI.ActiveViewerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="#0F172A">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Felső vezérlősáv -->
+        <Border x:Name="ControlBar" Grid.Row="0" Background="{StaticResource SurfaceBrush}"
+                BorderBrush="{StaticResource BorderBrushSubtle}" BorderThickness="0,0,0,1"
+                Padding="16,10">
+            <DockPanel LastChildFill="True">
+                <!-- Jobb oldal: Egérkezelés, Teljes képernyő és Leállítás -->
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <CheckBox x:Name="SharpCheckBox" Content="Élesebb kép" Visibility="Collapsed"
+                              VerticalAlignment="Center" Margin="0,0,14,0" FontSize="12.5"
+                              Foreground="{StaticResource TextSecondaryBrush}"
+                              Checked="SharpCheckBox_Changed" Unchecked="SharpCheckBox_Changed" />
+
+                    <Border x:Name="LiveModeBadge" Visibility="Collapsed"
+                            Background="{StaticResource AccentSubtleBrush}" CornerRadius="6"
+                            Padding="10,5" Margin="0,0,10,0" VerticalAlignment="Center">
+                        <TextBlock Text="Gyors nézet · egérkezelés" FontSize="12" FontWeight="SemiBold"
+                                   Foreground="{StaticResource AccentTextBrush}" />
+                    </Border>
+
+                    <Button x:Name="MouseButton" Content="Egérkezelés átvétele"
+                            Style="{StaticResource SecondaryButton}" Margin="0,0,10,0"
+                            Visibility="Collapsed" Click="MouseButton_Click" />
+
+                    <Button x:Name="FullScreenButton"
+                            Style="{StaticResource SecondaryButton}" Margin="0,0,10,0"
+                            ToolTip="Teljes képernyős nézet (F11)"
+                            Click="FullScreenButton_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE740;" FontFamily="Segoe MDL2 Assets" FontSize="12.5"
+                                       Margin="0,0,7,0" VerticalAlignment="Center" />
+                            <TextBlock Text="Teljes képernyő" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button x:Name="StopButton" Content="Megtekintés leállítása"
+                            Style="{StaticResource DangerButton}"
+                            Click="StopButton_Click" />
+                </StackPanel>
+
+                <!-- Bal oldal: Monitorválasztó és állapot -->
+                <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel x:Name="MonitorBar" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,0" Visibility="Collapsed">
+                        <TextBlock Text="Kijelző:" FontSize="12.5" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                   VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <StackPanel x:Name="MonitorButtonsPanel" Orientation="Horizontal" />
+                    </StackPanel>
+
+                    <Border x:Name="TransportBadge" Background="{StaticResource InsetBrush}"
+                            BorderBrush="{StaticResource BorderBrushSubtle}" BorderThickness="1"
+                            CornerRadius="6" Padding="10,5" Margin="0,0,10,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="TransportText" FontSize="12" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextSecondaryBrush}" />
+                    </Border>
+
+                    <TextBlock x:Name="StatusText" FontSize="12.5" FontWeight="Medium"
+                               Foreground="{StaticResource AccentTextBrush}"
+                               VerticalAlignment="Center" Visibility="Collapsed" />
+                </WrapPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Videó / Kép felület -->
+        <Grid x:Name="Viewport" Grid.Row="1" Background="#111827" ClipToBounds="True"
+              MouseMove="Viewport_MouseMove"
+              MouseLeftButtonDown="Viewport_MouseLeftButtonDown"
+              MouseLeftButtonUp="Viewport_MouseLeftButtonUp"
+              MouseRightButtonUp="Viewport_MouseRightButtonUp"
+              MouseWheel="Viewport_MouseWheel"
+              LostMouseCapture="Viewport_LostMouseCapture">
+            <Image x:Name="VideoImage"
+                   Stretch="Uniform"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center"
+                   RenderOptions.BitmapScalingMode="Linear" />
+
+            <!-- Teljes képernyős rövid útmutató -->
+            <Border x:Name="FullScreenHintPill" Visibility="Collapsed" IsHitTestVisible="False"
+                    HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,18,0,0"
+                    Background="#CC0F172A" BorderBrush="#40FFFFFF" BorderThickness="1"
+                    CornerRadius="18" Padding="18,8" Panel.ZIndex="10">
+                <TextBlock Text="Teljes képernyős nézet  ·  Kilépés: Esc vagy F11"
+                           FontSize="12.5" FontWeight="SemiBold" Foreground="White" />
+            </Border>
+
+            <!-- Teljes képernyős lebegő felső sáv (egér a felső szélre) -->
+            <Border x:Name="FullScreenTopBar" Visibility="Collapsed"
+                    HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,10,0,0"
+                    Background="#E61E293B" BorderBrush="#40FFFFFF" BorderThickness="1"
+                    CornerRadius="10" Padding="10,6" Panel.ZIndex="11">
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="Kilépés teljes képernyőből (Esc)"
+                            Style="{StaticResource SecondaryButton}" Padding="12,5" FontSize="12"
+                            Margin="0,0,8,0" Click="FullScreenButton_Click" />
+                    <Button Content="Megtekintés leállítása"
+                            Style="{StaticResource DangerButton}" Padding="12,5" FontSize="12"
+                            Click="StopButton_Click" />
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,76 @@
+<Window x:Class="Tarsnezet.Preview.UI.SessionErrorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="A közvetítés megszakadt"
+        Width="560"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Background="{StaticResource CanvasBrush}"
+        FontFamily="Segoe UI Variable Text, Segoe UI"
+        Foreground="{StaticResource TextPrimaryBrush}"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType">
+    <Window.Resources>
+        <ResourceDictionary Source="Theme.xaml" />
+    </Window.Resources>
+
+    <Border Margin="18" Background="{StaticResource SurfaceBrush}"
+            BorderBrush="{StaticResource BorderBrushSubtle}" BorderThickness="1"
+            CornerRadius="12" Padding="22,20">
+        <StackPanel>
+            <!-- Fejléc -->
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                <Border Width="40" Height="40" CornerRadius="10"
+                        Background="{StaticResource DangerSubtleBrush}" Margin="0,0,12,0" VerticalAlignment="Center">
+                    <TextBlock Text="&#xE783;" FontFamily="Segoe MDL2 Assets" FontSize="19"
+                               Foreground="{StaticResource DangerBrush}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="TitleText" Text="A közvetítés megszakadt" FontSize="16" FontWeight="Bold"
+                               Foreground="{StaticResource TextPrimaryBrush}" />
+                    <TextBlock Text="A munkamenet váratlan hiba miatt lezárult" FontSize="12.5"
+                               Foreground="{StaticResource DangerTextBrush}" Margin="0,2,0,0" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Érthető magyarázat -->
+            <Border Background="{StaticResource DangerSubtleBrush}" BorderBrush="{StaticResource DangerBorderBrush}"
+                    BorderThickness="1" CornerRadius="8" Padding="14,12" Margin="0,0,0,14">
+                <TextBlock x:Name="SummaryText" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}"
+                           TextWrapping="Wrap" LineHeight="20" />
+            </Border>
+
+            <!-- Technikai részletek -->
+            <TextBlock Text="TECHNIKAI RÉSZLETEK (HIBAELEMZÉSHEZ MÁSOLHATÓ)" FontSize="10.5" FontWeight="Bold"
+                       Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,6" />
+            <TextBox x:Name="TechnicalTextBox" IsReadOnly="True" TextWrapping="Wrap"
+                     VerticalScrollBarVisibility="Auto" MaxHeight="190"
+                     FontFamily="Consolas, Segoe UI" FontSize="11.5"
+                     Background="{StaticResource InsetBrush}"
+                     Foreground="{StaticResource TextPrimaryBrush}"
+                     BorderBrush="{StaticResource BorderBrushSubtle}" BorderThickness="1"
+                     Padding="10,8" Margin="0,0,0,16" />
+
+            <!-- Gombok -->
+            <DockPanel LastChildFill="False">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="CopyButton" Content="Másolás vágólapra"
+                            Style="{StaticResource SecondaryButton}" Padding="14,8" FontSize="13"
+                            Click="CopyButton_Click" />
+                    <TextBlock x:Name="CopiedHintText" Text="Másolva!" FontSize="12.5" FontWeight="SemiBold"
+                               Foreground="{StaticResource SuccessTextBrush}" Margin="10,0,0,0"
+                               VerticalAlignment="Center" Visibility="Collapsed" />
+                </StackPanel>
+                <Button x:Name="OkButton" DockPanel.Dock="Right" Content="Rendben"
+                        IsDefault="True" IsCancel="True"
+                        Style="{StaticResource PrimaryButton}" Padding="20,8" FontSize="13"
+                        Click="OkButton_Click" />
+            </DockPanel>
+        </StackPanel>
+    </Border>
+</Window>
