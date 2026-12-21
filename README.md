@@ -2,9 +2,9 @@
 
 A Társnézet magyar nyelvű, Windows 10/11 (x64) asztali alkalmazás több társított számítógép közötti, jóváhagyáshoz kötött képernyőmegosztáshoz. A két gép elsődlegesen közvetlen, DTLS-titkosított WebRTC P2P kapcsolaton továbbítja a natív felbontású H.265/H.264-videót, hálózati akadály esetén pedig automatikusan visszalép a saját PHP-tárhelyen keresztüli HTTPS-közvetítésre. A néző külön engedélyt kérhet az egér mozgatására, kattintásra, görgetésre és vonszolásra.
 
-## A jelenlegi verzió (v0.2.14)
+## A jelenlegi verzió (v0.2.15)
 
-- **Windows-telepítő (x64):** [Tarsnezet-Telepito-0.2.14-x64.exe](artifacts/Tarsnezet-Telepito-0.2.14-x64.exe)
+- **Windows-telepítő (x64):** [Tarsnezet-Telepito-0.2.15-x64.exe](artifacts/Tarsnezet-Telepito-0.2.15-x64.exe)
 - **Frissítési jegyzék:** [latest.json](artifacts/latest.json)
 - **Kliens felépítése:** C# (.NET Framework 4.8.1, x64) **WPF** felület (`Fluent Slate Mica` világos dizájn, beépített Windows címsorral), a látványtól tisztán leválasztott `Core/` háttérmotorral.
 - **PHP jelzőszerver:** [PHP ZIP – Kijelzőadatok](server/Tarsnezet-jelzoszerver-kijelzoadatok-frissites.zip)
@@ -18,7 +18,7 @@ A Társnézet magyar nyelvű, Windows 10/11 (x64) asztali alkalmazás több tár
 
 ## Indítás két gépen
 
-1. Telepítsd a `Tarsnezet-Telepito-0.2.14-x64.exe` telepítőt mindkét gépen (rendszergazdai jog nem szükséges; a telepítő a teljes GStreamer H.265/H.264 futtatókörnyezetet is tartalmazza).
+1. Telepítsd a `Tarsnezet-Telepito-0.2.15-x64.exe` telepítőt mindkét gépen (rendszergazdai jog nem szükséges; a telepítő a teljes GStreamer H.265/H.264 futtatókörnyezetet is tartalmazza).
 2. Indítsd el a **Társnézet** programot. Mentett szervercímmel automatikusan csatlakozik. Első indításkor nyisd meg a **Beállítások** fület, add meg ugyanazt a HTTPS-címet és a saját tárhelyed belépési kulcsát, majd kattints a **Csatlakozás a központhoz** gombra.
 3. A **Főoldalon** indítsd el a **Társítás** folyamatát: az egyik gépen hozz létre hatjegyű kódot, a másikon írd be és küldd el, majd az első gépen hagyd jóvá a felugró ablakban.
 4. A néző gépén kattints a **Megtekintés kérése** gombra. A megosztó gépen megjelenő modális ablakban válaszd ki a megosztandó monitor(oka)t, majd fogadd el a kérést.

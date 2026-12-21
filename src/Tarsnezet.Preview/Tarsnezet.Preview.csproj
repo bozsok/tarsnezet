@@ -6,7 +6,7 @@
     <UseWPF>true</UseWPF>
     <PlatformTarget>x64</PlatformTarget>
     <AssemblyName>Tarsnezet.Preview</AssemblyName>
-    <Version>0.2.14</Version>
+    <Version>0.2.15</Version>
     <ApplicationIcon>Tarsnezet.ico</ApplicationIcon>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>

@@ -97,8 +97,19 @@
             <Border x:Name="FullScreenTopBar" Visibility="Collapsed"
                     HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,10,0,0"
                     Background="#E61E293B" BorderBrush="#40FFFFFF" BorderThickness="1"
-                    CornerRadius="10" Padding="10,6" Panel.ZIndex="11">
-                <StackPanel Orientation="Horizontal">
+                    CornerRadius="10" Padding="10,6" Panel.ZIndex="11"
+                    MouseLeftButtonDown="FullScreenTopBar_ConsumeMouse"
+                    MouseLeftButtonUp="FullScreenTopBar_ConsumeMouse"
+                    MouseRightButtonUp="FullScreenTopBar_ConsumeMouse">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel x:Name="FullScreenMonitorBar" Orientation="Horizontal"
+                                VerticalAlignment="Center" Visibility="Collapsed">
+                        <StackPanel x:Name="FullScreenMonitorButtonsPanel" Orientation="Horizontal" />
+                        <Border Width="1" Height="18" Background="#40FFFFFF" Margin="4,0,10,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Button x:Name="FullScreenMouseButton" Content="Egérkezelés átvétele"
+                            Style="{StaticResource SecondaryButton}" Padding="12,5" FontSize="12"
+                            Margin="0,0,8,0" Visibility="Collapsed" Click="MouseButton_Click" />
                     <Button Content="Kilépés teljes képernyőből (Esc)"
                             Style="{StaticResource SecondaryButton}" Padding="12,5" FontSize="12"
                             Margin="0,0,8,0" Click="FullScreenButton_Click" />

@@ -2,6 +2,12 @@
 
 A bejegyzések a legújabb verzióval kezdődnek.
 
+## v0.2.15 – Monitorválasztó és egérkezelés a teljes képernyős lebegő sávban
+
+- **Monitorváltás teljes képernyőből kilépés nélkül:** Egynél több engedélyezett kijelzőnél a teljes képernyős felső lebegő sávban is megjelennek a monitorválasztó gombok (`1. monitor`, `2. monitor`…), az aktív kijelző kiemelésével.
+- **Egérkezelés a teljes képernyős sávban:** Az *Egérkezelés átvétele / visszavonása / kikapcsolása* gomb teljes képernyős módban is közvetlenül elérhető, az ablakos eszköztárral szinkronban.
+- **Teljes egérvédelem a lebegő sáv fölött:** Aktív egérkezelésnél a lebegő sáv fölötti egérmozgatás, kattintás és görgetés sem jut át a távoli számítógépre.
+
 ## v0.2.14 – Kulcsképkocka-szinkronizált P2P videóküldés és tiszta kép görgetéskor
 
 - **Kulcsképkocka-szinkronizált hibavédelem (küldő és fogadó oldalon):** Ha a közvetlen WebRTC P2P videócsatornán a pufferkorlát vagy a fogadási sor megtelése miatt egy képkocka kiesik, a küldő és a fogadó is a következő teljes kulcsképkockánál folytatja az átvitelt. Ez megszünteti a görgetéskor jelentkező, elcsúszott vagy egymásra ragadt képrészleteket (terheléskor legfeljebb rövid képmegállás látszódhat a következő kulcsképkockáig).

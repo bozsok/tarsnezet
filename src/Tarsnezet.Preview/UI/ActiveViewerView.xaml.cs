@@ -71,27 +71,44 @@ public partial class ActiveViewerView : UserControl
 
         // Monitorválasztó gombok (csak ha több mint 1 engedélyezett monitor van)
         var monitors = viewer.Monitors;
-        MonitorBar.Visibility = monitors.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        var hasMultipleMonitors = monitors.Count > 1;
+        MonitorBar.Visibility = hasMultipleMonitors ? Visibility.Visible : Visibility.Collapsed;
+        FullScreenMonitorBar.Visibility = hasMultipleMonitors ? Visibility.Visible : Visibility.Collapsed;
         var key = string.Join(",", monitors) + "|" + viewer.SelectedMonitor + "|" + viewer.SelectingMonitor;
         if (renderedMonitorsKey != key)
         {
             renderedMonitorsKey = key;
             MonitorButtonsPanel.Children.Clear();
+            FullScreenMonitorButtonsPanel.Children.Clear();
             foreach (var number in monitors)
             {
                 var selected = number == viewer.SelectedMonitor;
+                var style = (Style)FindResource(selected ? "PrimaryButton" : "SecondaryButton");
+                var captureNumber = number;
+
                 var btn = new Button
                 {
                     Content = $"{number}. monitor",
                     Margin = new Thickness(0, 0, 6, 0),
                     Padding = new Thickness(12, 5, 12, 5),
                     IsEnabled = !viewer.SelectingMonitor,
-                    Style = (Style)FindResource(selected ? "PrimaryButton" : "SecondaryButton"),
+                    Style = style,
                     FontSize = 12.5,
                 };
-                var captureNumber = number;
                 btn.Click += async (_, _) => await viewer.SelectMonitorAsync(captureNumber);
                 MonitorButtonsPanel.Children.Add(btn);
+
+                var fsBtn = new Button
+                {
+                    Content = $"{number}. monitor",
+                    Margin = new Thickness(0, 0, 6, 0),
+                    Padding = new Thickness(12, 5, 12, 5),
+                    IsEnabled = !viewer.SelectingMonitor,
+                    Style = style,
+                    FontSize = 12,
+                };
+                fsBtn.Click += async (_, _) => await viewer.SelectMonitorAsync(captureNumber);
+                FullScreenMonitorButtonsPanel.Children.Add(fsBtn);
             }
         }
 
@@ -107,15 +124,21 @@ public partial class ActiveViewerView : UserControl
 
         LiveModeBadge.Visibility = viewer.InteractiveLiveMode ? Visibility.Visible : Visibility.Collapsed;
 
-        // Egérkezelés gomb
-        MouseButton.Visibility = viewer.MouseState == ViewerMouseState.Unavailable ? Visibility.Collapsed : Visibility.Visible;
-        MouseButton.Content = viewer.MouseState switch
+        // Egérkezelés gomb (ablakos és teljes képernyős sávban is)
+        var mouseVisibility = viewer.MouseState == ViewerMouseState.Unavailable ? Visibility.Collapsed : Visibility.Visible;
+        var mouseContent = viewer.MouseState switch
         {
             ViewerMouseState.Pending => "Egérkérés visszavonása",
             ViewerMouseState.Granted => "Egérkezelés kikapcsolása",
             _ => "Egérkezelés átvétele",
         };
-        MouseButton.Style = (Style)FindResource(viewer.MouseState == ViewerMouseState.Granted ? "PrimaryButton" : "SecondaryButton");
+        var mouseStyle = (Style)FindResource(viewer.MouseState == ViewerMouseState.Granted ? "PrimaryButton" : "SecondaryButton");
+        MouseButton.Visibility = mouseVisibility;
+        MouseButton.Content = mouseContent;
+        MouseButton.Style = mouseStyle;
+        FullScreenMouseButton.Visibility = mouseVisibility;
+        FullScreenMouseButton.Content = mouseContent;
+        FullScreenMouseButton.Style = mouseStyle;
 
         // Státusz üzenet (pl. Monitorváltás…, Újrapróbálkozás…)
         StatusText.Text = viewer.SourceStatus;
@@ -205,10 +228,12 @@ public partial class ActiveViewerView : UserControl
                 FullScreenHintPill.Visibility = Visibility.Collapsed;
                 FullScreenTopBar.Visibility = Visibility.Visible;
             }
-            else if (pos.Y > 64 && FullScreenTopBar.Visibility == Visibility.Visible)
+            else if (pos.Y > 64 && !FullScreenTopBar.IsMouseOver && FullScreenTopBar.Visibility == Visibility.Visible)
             {
                 FullScreenTopBar.Visibility = Visibility.Collapsed;
             }
+            if (FullScreenTopBar.Visibility == Visibility.Visible && FullScreenTopBar.IsMouseOver)
+                return;
         }
         if (engine is null || engine.Viewer.MouseState != ViewerMouseState.Granted)
             return;
@@ -246,6 +271,11 @@ public partial class ActiveViewerView : UserControl
 
     private async void Viewport_MouseWheel(object sender, MouseWheelEventArgs e)
     {
+        if (isFullScreen && FullScreenTopBar.Visibility == Visibility.Visible && FullScreenTopBar.IsMouseOver)
+        {
+            e.Handled = true;
+            return;
+        }
         if (engine is null || engine.Viewer.MouseState != ViewerMouseState.Granted)
             return;
         if (TryMapPointer(e.GetPosition(Viewport), clamp: false, out var x, out var y))
@@ -262,13 +292,23 @@ public partial class ActiveViewerView : UserControl
         engine?.Viewer.SetSharp(SharpCheckBox.IsChecked == true);
     }
 
+    private void FullScreenTopBar_ConsumeMouse(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+    }
+
     private async void MouseButton_Click(object sender, RoutedEventArgs e)
     {
         if (engine is null)
             return;
         MouseButton.IsEnabled = false;
+        FullScreenMouseButton.IsEnabled = false;
         try { await engine.Viewer.ToggleMouseControlAsync(); }
-        finally { MouseButton.IsEnabled = true; }
+        finally
+        {
+            MouseButton.IsEnabled = true;
+            FullScreenMouseButton.IsEnabled = true;
+        }
     }
 
     private async void StopButton_Click(object sender, RoutedEventArgs e)
