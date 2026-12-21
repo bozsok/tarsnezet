@@ -2,6 +2,12 @@
 
 A bejegyzések a legújabb verzióval kezdődnek.
 
+## v0.2.10 – Lock-mentes videótárolás, kíméletes PHP-közvetítés és megszakadási hibaablak
+
+- **Átalakított, lock-mentes PHP videótárolás:** A `video_push` és `video_fetch` kérések kikerültek a zárolt `tarsnezet_signaling` JSON-sorból egy külön, automatikusan létrejövő `tarsnezet_video_chunks` MySQL-táblába, a munkamenet-időkorlát egységesen 30 másodpercre emelkedett, és a rendszeres `poll` is életben tartja az aktív kapcsolatot. *(A szerverre az `index.php` és a `Signaling.php` fájlt is fel kell tölteni.)*
+- **Kisebb szerverterhelés:** Nagyobb csomagolási ablak (`130 ms`, `160 KiB`, visszafelé kompatibilis max. 4 képkocka/csomag) és adaptív lekérdezési ütem (`90–280 ms` statikus képnél), amely kb. harmadára csökkenti a webtárhely felé küldött kérések számát, valamint türelmesebb újrapróbálkozás átmeneti `403`/`429`/hálózati hibáknál.
+- **Megszakadási hiba-modális ablak:** Váratlan kapcsolatvesztéskor automatikusan megjelenik egy érthető magyar magyarázatot, kijelölhető technikai diagnosztikai adatokat és egykattintásos **Másolás vágólapra** gombot tartalmazó modális ablak (rendes leállításkor nem jelenik meg).
+
 ## v0.2.9 – Több mentett társ (címjegyzék) és statikus képernyő javítása
 
 - **Több mentett társ támogatása:** Egy géphez immár több társított számítógép is menthető (legfeljebb 16) a meglévők törlése nélkül. A **Főoldalon** a társított gépek egymás mellett, külön kompakt kártyákon jelennek meg saját elérhetőségi jelvénnyel, kibontható monitorlistával és **Megtekintés kérése** gombbal, alattuk a **`+ Új gép társítása`** gombbal. Egyszerre továbbra is csak egy aktív megosztás futhat.
