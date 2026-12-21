@@ -2,6 +2,12 @@
 
 A bejegyzések a legújabb verzióval kezdődnek.
 
+## v0.2.13 – Stabilabb WebRTC P2P videóküldés, részletesebb diagnosztika és néző oldali hibaablak
+
+- **RFC 8831-kompatibilis, legfeljebb 16 KiB-os SCTP-csomagméret és szigorú puffervédelem:** A közvetlen P2P videócsatorna darabmérete a 12 bájtos fejléccel együtt legfeljebb 16 384 bájtra csökkent, így nagy bitrátán (pl. H.265 Éles) kisebb az esélye, hogy a videó feltartsa a vezérlő életjelet. A küldő már a képkocka megkezdése előtt ellenőrzi a teljes csomagméretet a pufferhatárhoz képest (1 MiB kulcsképkockánál, 256 KiB egyébként), és darabonként is megáll a határ előtt, így nem hagy félbe kulcsképkockát.
+- **Türelmesebb P2P életjel-időkorlát és pontos csatornadiagnosztika:** A közvetlen életjel (`VIDEO_PING`) időkorlátja 12 másodpercről 20 másodpercre nőtt. A technikai hibaüzenetben mostantól mindkét adatcsatorna valós idejű állapota (`Vezérlő`, `Videó`), a videópuffer aktuális mérete (bájtban) és az utolsó életjel óta eltelt idő is szerepel.
+- **Modális hibaablak a néző oldalon is:** Váratlan kapcsolatvesztéskor (ha nem a néző zárta be és nem a társ állította le szabályosan a megosztást) mostantól a néző gépén is automatikusan megjelenik a megszakadási hibaablak a másolható technikai adatokkal.
+
 ## v0.2.12 – Szinkronizált P2P→HTTPS visszaváltás, közvetlen vonszolás és tiszta monitorváltás
 
 - **Kétoldalúan szinkronizált P2P→HTTPS visszaváltás:** A néző az első ténylegesen megjelenített közvetlen képkocka után `VIDEO_READY` nyugtát küld, és csak a megosztó `VIDEO_OK` válasza után zárja le a szerveren a tartalék `relay` munkamenetet. Ha a P2P az első kép előtt vagy a nyugta elvesztésekor szakad meg, a szerver `relay_viewer_ready` jelzése és a megosztó 5 másodperces türelmi ablaka biztosítja, hogy mindkét gép ugyanazzal a jóváhagyott kéréssel és monitorokkal váltson át HTTPS-közvetítésre. *(A szerverre a frissített `Signaling.php` fájlt is fel kell tölteni.)*

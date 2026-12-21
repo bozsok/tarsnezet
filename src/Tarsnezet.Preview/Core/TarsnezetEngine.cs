@@ -152,7 +152,7 @@ internal sealed class TarsnezetEngine : IDisposable
 
         Viewer = new ViewerEngine(
             SendPictureRequestAsync,
-            message => StopMedia(message, relay?.UserStopped == true),
+            HandleViewerEnded,
             dispatch,
             diagnostics,
             sendMouse: SendMouseRequestAsync,
@@ -830,7 +830,7 @@ internal sealed class TarsnezetEngine : IDisposable
 
         if (Sharing && (ActivePeer is null || media?.Closed == true ||
             (media is not null && !connectingPicture && sharedMonitors is not null &&
-             (videoLifetime is null ? sharedMonitors.Expired : DateTime.UtcNow - lastVideoPing > TimeSpan.FromSeconds(12) ||
+             (videoLifetime is null ? sharedMonitors.Expired : DateTime.UtcNow - lastVideoPing > TimeSpan.FromSeconds(20) ||
               (!directP2pMultiVideo && capturedMonitor is not null &&
                sharedMonitors.ApprovedBounds(capturedMonitor)?.Size != new Size(GStreamerVideo.Width, GStreamerVideo.Height))))))
         {
@@ -856,6 +856,11 @@ internal sealed class TarsnezetEngine : IDisposable
             {
                 var orderlyPeerStop = media?.PeerStopped == true;
                 var unexpectedDirectClose = media is not null && !connectingPicture && !orderlyPeerStop;
+                var directState = media?.DiagnosticState ?? "nincs";
+                var pingAge = (DateTime.UtcNow - lastVideoPing).TotalSeconds;
+                var closeCause = media?.Closed == true
+                    ? $"WebRTC csatorna lezárult ({directState})"
+                    : $"Közvetlen életjel (VIDEO_PING) időtúllépés ({pingAge:0.0} mp; {directState})";
                 var role = sharedMonitors is null ? "néző" : "megosztó";
                 var codecLabel = GStreamerVideo.CodecLabel(activeVideoCodec);
                 var peerLabel = PeerDisplayName ?? "ismeretlen";
@@ -868,7 +873,7 @@ internal sealed class TarsnezetEngine : IDisposable
                         Title = "A közvetítés megszakadt",
                         Summary = "A közvetlen P2P kapcsolat megszakadt a két számítógép között. Pár másodperc múlva újra indíthatod a megtekintést.",
                         TechnicalDetails = BuildTechnicalDetails(role, "Közvetlen P2P (WebRTC)", codecLabel,
-                            "Közvetlen adatcsatorna", 2, new IOException("A WebRTC közvetlen csatorna lezárult vagy időtúllépés történt."), host, peerLabel),
+                            "Közvetlen adatcsatorna", 2, new IOException(closeCause), host, peerLabel),
                     });
                 }
             }
@@ -2365,6 +2370,33 @@ internal sealed class TarsnezetEngine : IDisposable
             relay.UserStopped = true;
         if (media is not null)
             media.SendBye();
+    }
+
+    private void HandleViewerEnded(string message)
+    {
+        var orderly = relay?.UserStopped == true || media?.PeerStopped == true ||
+            string.Equals(message, "A megtekintés befejeződött.", StringComparison.Ordinal);
+        var wasDirect = media is not null;
+        var transport = wasDirect ? "Közvetlen P2P (WebRTC)" : "HTTPS közvetítés";
+        var codecLabel = GStreamerVideo.CodecLabel(activeVideoCodec);
+        var peerLabel = PeerDisplayName ?? "ismeretlen";
+        var host = ServerHost ?? "ismeretlen";
+        var directState = media?.DiagnosticState;
+        var finalMessage = media?.PeerStopped == true ? "A társ leállította a képernyőmegosztást." : message;
+        StopMedia(finalMessage, orderly: orderly);
+        if (!orderly && !closing)
+        {
+            var techError = directState is not null
+                ? new IOException($"{message} ({directState})")
+                : new IOException(message);
+            SessionErrorOccurred?.Invoke(new SessionDisconnectInfo
+            {
+                Title = "A közvetítés megszakadt",
+                Summary = $"{message} Pár másodperc múlva újra indíthatod a megtekintést.",
+                TechnicalDetails = BuildTechnicalDetails("néző", transport, codecLabel,
+                    "Néző kapcsolat", 2, techError, host, peerLabel),
+            });
+        }
     }
 
     private void StopMedia(string message, bool orderly = false)

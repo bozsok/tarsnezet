@@ -17,6 +17,9 @@ internal sealed class DirectShareChannel : IDisposable
     private const string VideoChannelLabel = "tarsnezet-video-v1";
     private const int ChunkLength = 48 * 1024;
     private const int VideoHeaderBytes = 12;
+    private const int VideoChunkLength = (16 * 1024) - VideoHeaderBytes;
+    private const ulong MaxKeyFrameBufferedBytes = 1024 * 1024;
+    private const ulong MaxDeltaFrameBufferedBytes = 256 * 1024;
     private const int MaxVideoFrameBytes = 16 * 1024 * 1024;
     private const int MaxResponseLength = 256 * 1024;
     private const int MaxCommandLength = 160;
@@ -34,6 +37,8 @@ internal sealed class DirectShareChannel : IDisposable
     private int sequence;
     private int ended;
     private volatile bool peerStopped;
+    private volatile RTCDataChannel? controlChannel;
+    private volatile RTCDataChannel? videoChannel;
 
     public DirectShareChannel(Func<string, Task<string>>? handle = null)
         : this(handle, false, null, false)
@@ -120,14 +125,20 @@ internal sealed class DirectShareChannel : IDisposable
         var channel = videoReady.Task.Result;
         if (channel.readyState != RTCDataChannelState.open)
             return;
-        if (!keyFrame && channel.bufferedAmount > 512 * 1024)
-            return;
+        var limit = keyFrame ? MaxKeyFrameBufferedBytes : MaxDeltaFrameBufferedBytes;
+        var chunks = (frame.Length + VideoChunkLength - 1) / VideoChunkLength;
+        var totalWireBytes = (ulong)frame.Length + (ulong)chunks * VideoHeaderBytes;
         lock (videoSendLock)
         {
+            if (totalWireBytes > limit || channel.bufferedAmount > limit - totalWireBytes)
+                return;
             var offset = 0;
             while (!Closed && offset < frame.Length && channel.readyState == RTCDataChannelState.open)
             {
-                var count = Math.Min(ChunkLength, frame.Length - offset);
+                var count = Math.Min(VideoChunkLength, frame.Length - offset);
+                var packetLength = (ulong)(VideoHeaderBytes + count);
+                if (channel.bufferedAmount + packetLength > limit)
+                    break;
                 var packet = new byte[VideoHeaderBytes + count];
                 Buffer.BlockCopy(BitConverter.GetBytes(streamId), 0, packet, 0, 4);
                 Buffer.BlockCopy(BitConverter.GetBytes(frame.Length), 0, packet, 4, 4);
@@ -139,8 +150,19 @@ internal sealed class DirectShareChannel : IDisposable
         }
     }
 
-    public string DiagnosticState =>
-        $"ICE={connection.iceConnectionState}; WebRTC={connection.connectionState}; Adatcsatorna={(ready.Task.Status == TaskStatus.RanToCompletion ? "nyitva" : "nem nyílt meg")}";
+    public string DiagnosticState
+    {
+        get
+        {
+            var ctrl = controlChannel;
+            var vid = videoChannel;
+            var ctrlText = ctrl is null ? "nincs" : $"{ctrl.readyState}";
+            var vidText = !useDataVideo
+                ? "kikapcsolva"
+                : vid is null ? "nincs" : $"{vid.readyState} (puffer={vid.bufferedAmount} B)";
+            return $"ICE={connection.iceConnectionState}; WebRTC={connection.connectionState}; Vezérlő={ctrlText}; Videó={vidText}";
+        }
+    }
 
     public async Task<string> CreateOfferAsync()
     {
@@ -215,6 +237,7 @@ internal sealed class DirectShareChannel : IDisposable
 
     private void Attach(RTCDataChannel channel)
     {
+        controlChannel = channel;
         channel.onmessage += (_, _, bytes) =>
         {
             if (bytes.Length <= ChunkLength + 32)
@@ -267,6 +290,7 @@ internal sealed class DirectShareChannel : IDisposable
 
     private void AttachVideo(RTCDataChannel channel)
     {
+        videoChannel = channel;
         channel.onmessage += (_, _, bytes) =>
         {
             if (Closed || onDataVideoFrame is null || bytes.Length <= VideoHeaderBytes)

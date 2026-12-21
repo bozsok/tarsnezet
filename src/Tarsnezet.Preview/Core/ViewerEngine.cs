@@ -42,6 +42,7 @@ internal sealed class ViewerEngine : IDisposable
     private bool fetching;
     private bool streaming;
     private bool videoHeartbeat;
+    private bool videoHeartbeatTimedOut;
     private Func<string, string, Task<bool>>? selectVideoMonitor;
     private bool selectingMonitor;
     private string? videoMouseLease;
@@ -181,6 +182,7 @@ internal sealed class ViewerEngine : IDisposable
         selectVideoMonitor = switchMonitor;
         selectingMonitor = switchMonitor is not null;
         videoHeartbeat = videoStream && useVideoHeartbeat;
+        videoHeartbeatTimedOut = false;
         this.allowSharp = allowSharp;
         sharpChecked = false;
         this.offerMouse = offerMouse;
@@ -386,15 +388,35 @@ internal sealed class ViewerEngine : IDisposable
                     const string prefix = "VIDEO_OK ";
                     if (response.StartsWith(prefix, StringComparison.Ordinal) &&
                         Guid.TryParseExact(response.Substring(prefix.Length), "N", out _))
+                    {
                         videoMouseLease = response.Substring(prefix.Length);
+                        videoHeartbeatTimedOut = false;
+                    }
                     else
-                        ended("A H.264-videó leállt.");
+                    {
+                        diagnostics?.Write(DiagnosticEvent.FrameEnded, 7);
+                        ended("A videó leállt.");
+                    }
                 }
             }
-            catch (Exception error) when (error is IOException or TimeoutException or ObjectDisposedException)
+            catch (TimeoutException error)
             {
                 if (id == session)
-                    ended("A H.264-videó kapcsolata megszakadt.");
+                {
+                    diagnostics?.Write(DiagnosticEvent.FrameError, DiagnosticLog.ErrorCode(error), videoHeartbeatTimedOut ? 2 : 1);
+                    if (videoHeartbeatTimedOut)
+                        ended("A videó kapcsolata nem válaszol.");
+                    else
+                        videoHeartbeatTimedOut = true;
+                }
+            }
+            catch (Exception error) when (error is IOException or ObjectDisposedException)
+            {
+                if (id == session)
+                {
+                    diagnostics?.Write(DiagnosticEvent.FrameError, DiagnosticLog.ErrorCode(error));
+                    ended("A videó kapcsolata megszakadt.");
+                }
             }
             finally { fetching = false; }
             return;
@@ -639,6 +661,7 @@ internal sealed class ViewerEngine : IDisposable
         selectVideoMonitor = null;
         selectingMonitor = false;
         videoHeartbeat = false;
+        videoHeartbeatTimedOut = false;
         videoMouseLease = null;
         monitor = null;
         monitors.Clear();
