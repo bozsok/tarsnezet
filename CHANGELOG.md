@@ -2,10 +2,16 @@
 
 A bejegyzések a legújabb verzióval kezdődnek.
 
+## v0.2.12 – Szinkronizált P2P→HTTPS visszaváltás, közvetlen vonszolás és tiszta monitorváltás
+
+- **Kétoldalúan szinkronizált P2P→HTTPS visszaváltás:** A néző az első ténylegesen megjelenített közvetlen képkocka után `VIDEO_READY` nyugtát küld, és csak a megosztó `VIDEO_OK` válasza után zárja le a szerveren a tartalék `relay` munkamenetet. Ha a P2P az első kép előtt vagy a nyugta elvesztésekor szakad meg, a szerver `relay_viewer_ready` jelzése és a megosztó 5 másodperces türelmi ablaka biztosítja, hogy mindkét gép ugyanazzal a jóváhagyott kéréssel és monitorokkal váltson át HTTPS-közvetítésre. *(A szerverre a frissített `Signaling.php` fájlt is fel kell tölteni.)*
+- **Egérvonszolás közvetlen P2P módban:** A közvetlen WebRTC kapcsolat bekapcsolt gyors egérkezeléssel (`fastMouse: true`) indul, így az ablakok húzása (`LDOWN / MOVE / HOLD / LUP`) közvetlen módban is hibátlanul működik.
+- **Tiszta monitorváltás közvetlen módban:** A szigorúan növekvő `streamId` szűrés (`sid + 1`) és a `PostVideoFrame` `directVideoStop` token-ellenőrzése kizárja az előző monitor még úton lévő vagy sorba állított képkockáit.
+
 ## v0.2.11 – Elsődleges közvetlen WebRTC P2P kapcsolat automatikus HTTPS-visszalépéssel
 
 - **Elsődleges közvetlen P2P kapcsolat (WebRTC + STUN):** Két frissített kliens jóváhagyás után nyilvános STUN szerverek segítségével megkísérli a közvetlen, DTLS-titkosított P2P összekapcsolódást (`tarsnezet-video-v1` bináris adatcsatornán, H.265/H.264, több monitor, minőségprofil és gyors egér támogatással). Siker esetén **0 videókérés** terheli a webtárhelyet, a felületen pedig `Full HD · Közvetlen` és `DTLS (Közvetlen P2P)` jelenik meg.
-- **Automatikus, újrajóváhagyás nélküli visszalépés:** Ha valamelyik router vagy mobilnet blokkolja a P2P kapcsolatot, a kliens 6 másodperc után automatikusan átvált a `v0.2.10`-ben átalakított, lock-mentes PHP-közvetítésre (`Full HD · HTTPS`). Sikeres P2P esetén a szerveren maradt tartalék `relay` munkamenet azonnal lezárul.
+- **Automatikus, újrajóváhagyás nélküli visszalépés:** Ha valamelyik router vagy mobilnet blokkolja a P2P kapcsolatot, a kliens a helyi STUN/ICE-címgyűjtés, a társ SDP-válaszára vonatkozó várakozás (legfeljebb 14 mp) és a 6 másodperces közvetlen összekapcsolódási ablak után automatikusan átvált a `v0.2.10`-ben átalakított, lock-mentes PHP-közvetítésre (`Full HD · HTTPS`). A szerveren maradt tartalék `relay` munkamenet csak az első sikeresen megjelenített közvetlen képkocka után zárul le.
 - **Élő kapcsolatfelvételi visszajelzés és P2P-naplózás:** A Főoldal állapotsora lépésről lépésre jelzi a folyamatot (`Külső hálózati cím felderítése (STUN)…` → `Várakozás a társ hálózati adataira (P2P)…` → `Közvetlen P2P összekapcsolódás…`), a helyi és szervernapló pedig `P2pConnected` és `P2pFallback` bejegyzésekkel rögzíti a kapcsolatfelvétel idejét és esetleges elakadási pontját. *(A szerverre a frissített `Signaling.php` fájlt is fel kell tölteni.)*
 
 ## v0.2.10 – Lock-mentes videótárolás, kíméletes PHP-közvetítés és megszakadási hibaablak

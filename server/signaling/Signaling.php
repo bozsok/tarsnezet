@@ -854,6 +854,7 @@ final class Signaling
                 'peer_id' => $other,
                 'media' => ($request['media_until'] ?? 0) > $now,
                 'relay' => isset($request['relay']),
+                'relay_viewer_ready' => isset($request['relay']['viewer']),
                 'sharp' => $request['relay']['sharp'] ?? false,
                 'retry' => $request['relay']['retry'] ?? false,
                 'mouse' => $request['relay']['mouse'] ?? false,

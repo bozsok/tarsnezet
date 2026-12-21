@@ -223,6 +223,7 @@ internal sealed class SignalRequest
     public bool incoming { get; set; }
     public bool media { get; set; }
     public bool relay { get; set; }
+    public bool relay_viewer_ready { get; set; }
     public bool sharp { get; set; }
     public bool retry { get; set; }
     public bool mouse { get; set; }

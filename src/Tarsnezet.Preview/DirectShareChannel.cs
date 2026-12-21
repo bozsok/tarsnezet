@@ -88,6 +88,7 @@ internal sealed class DirectShareChannel : IDisposable
 
     public bool Closed => Volatile.Read(ref ended) != 0;
     public bool PeerStopped => peerStopped;
+    public event Action? ChannelClosed;
 
     public void SendBye()
     {
@@ -313,6 +314,7 @@ internal sealed class DirectShareChannel : IDisposable
             videoReady.TrySetCanceled();
             foreach (var reply in replies.Values)
                 reply.Completion.TrySetException(new IOException("A képátvitel megszakadt."));
+            ChannelClosed?.Invoke();
         }
     }
 
